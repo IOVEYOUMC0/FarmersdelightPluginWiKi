@@ -28,7 +28,7 @@ getServer().getPluginManager().registerEvents(new MyFarmersDelightListener(), th
 | `FarmersDelightCookStartEvent`           | 炖锅从"无匹配配方"变为"有匹配配方"                         | 否           |
 | `FarmersDelightHarvestEvent`             | 蘑菇簇被剪刀 / 小刀采收，或成熟稻谷被采收                      | 否           |
 | `FarmersDelightMealConsumedEvent`        | 玩家吃完农夫乐事的料理、零食、饮品或甜点                        | 否           |
-| `FarmersDelightMigrateEvent`             | **从不触发——没有任何地方派发这个事件**                     | 否（累加计数）     |
+| `FarmersDelightMigrateEvent`             | legacy-id 迁移改写了玩家/容器/工作站/物品或启动批次       | 否（累加计数）     |
 | `FarmersDelightProduceEvent`             | 工作站把产出物交给玩家                                 | 否           |
 | `FarmersDelightRecipeDiscoveryEvent`     | 玩家的配方发现状态真正变化（解锁 / 重新锁定）                    | 否           |
 | `FarmersDelightReloadEvent`              | FarmersDelight 一次重载完成                       | 否           |
@@ -327,19 +327,27 @@ public void onMealConsumed(FarmersDelightMealConsumedEvent event) {
 
 `com.huidu.farmersdelight.api.event.FarmersDelightMigrateEvent` — `@ApiStatus.NonExtendable`
 
-### 现状：没有触发点
+### 现状：由 legacy-id 迁移触发
 
-**FarmersDelight 里没有任何地方派发这个事件。** 类本身是公开 API、能正常编译，附属模板里也带了示例监听器，但没有任何代码路径会触发它：类注释里提到的 `/fd rug-migrate` 动作并不在插件命令中，也不存在构造或派发它的调用。你 今天注册的监听器永远不会被调用。
+FarmersDelight 在每次「确实改写了至少一个旧 ID 堆叠」的存储处理上派发一次，线程是该存储的属主线程。目前使用的 `migrationKey()` 值：
 
-保留它是为了给将来的迁移留一个稳定钩子。现在注册处理器无害也无成本，并且用 `migrationKey()` 做闸门可以保证 将来真有迁移上线时，你不会对不属于自己的迁移做出反应。但不要让任何东西**依赖**它触发。
+| Key | 触发时机 |
+| --- | --- |
+| `player` | 玩家进服时的背包或末影箱被改写 |
+| `inventory` | 打开容器时视图内的物品被改写 |
+| `block` | 插件自己的工作站方块实体被改写 |
+| `item` | 掉落的物品实体被改写 |
+| `startup` | 启动扫描的某个区块批次改写了工作站库存 |
 
-### 它将会携带的数据
+它是通知，不是管理命令的回复：按你关心的 key 过滤，并把计数理解为「这一轮改写了多少个堆叠」。不要依赖 `startup` 在玩家进服前完成——那次扫描是按 tick 分摊的。
 
-`migrationKey()` `String` —— 注意这个访问器**没有** `get` 前缀 —— 标识跑的是哪次迁移（类注释给的示例值是 `"rug"`）。另外是与 `FarmersDelightCleanupEvent` 相同的 `addRemoved(int)` / `getRemoved()` 累加器对，设计意 图是汇总进迁移命令的回复。
+### 它携带的数据
+
+`migrationKey()` `String` —— 注意这个访问器**没有** `get` 前缀 —— 另外是与 `FarmersDelightCleanupEvent` 相同的 `addRemoved(int)` / `getRemoved()` 累加器对。插件会把该轮改写的堆叠数预填进 `getRemoved()`，附属处理器可以继续累加。
 
 ### 取消与线程
 
-不可取消。设计上应到达命令线程，作为一次性管理信号，Folia 上有与 cleanup 事件相同的尽力而为允许。由于没有任何代码触发它，实际不会有调用发生。
+不可取消。到达线程是存储的属主线程：`player` 为玩家所在区域，`inventory`/`block` 为容器/方块所在区域，`item` 为物品实体所在区域，`startup` 为区块任务。处理器保持简短，不要在其中读取其他区域。
 
 ### 示例
 

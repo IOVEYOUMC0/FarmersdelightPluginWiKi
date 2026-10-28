@@ -39,7 +39,7 @@ annotation at all, but treat it as equally closed; nothing in the plugin expects
 | `FarmersDelightCookStartEvent` | A cooking pot goes from no matched recipe to a matched one | No |
 | `FarmersDelightHarvestEvent` | A mushroom colony is sheared/knifed, or mature rice is harvested | No |
 | `FarmersDelightMealConsumedEvent` | A player finishes a FarmersDelight meal, snack, drink or sweet | No |
-| `FarmersDelightMigrateEvent` | **Never — nothing dispatches this event** | No (accumulates a count) |
+| `FarmersDelightMigrateEvent` | The legacy-id migration rewrote a player, container, station, item or start-up batch | No (accumulates a count) |
 | `FarmersDelightProduceEvent` | A station hands a produced item to a player | No |
 | `FarmersDelightRecipeDiscoveryEvent` | A player's recipe-discovery state really changes (unlock / re-lock) | No |
 | `FarmersDelightReloadEvent` | A FarmersDelight reload finishes | No |
@@ -397,27 +397,34 @@ public void onMealConsumed(FarmersDelightMealConsumedEvent event) {
 
 `com.huidu.farmersdelight.api.event.FarmersDelightMigrateEvent` — `@ApiStatus.NonExtendable`
 
-### Status: no fire site
+### Status: fired by the legacy-id migration
 
-**Nothing in FarmersDelight dispatches this event.** The class is public API and compiles, and the addon
-template ships a live example listener for it, but no code path fires it: the `/fd rug-migrate` action its
-javadoc names does not exist among the plugin's commands, and there is no constructor or dispatch call to
-reach it. A listener you register today will never be invoked.
+FarmersDelight fires this event once per storage pass that actually rewrote at least one legacy stack, on the
+thread that owns that storage. The `migrationKey()` values in use are:
 
-It is retained as a stable hook for future migrations. Registering a handler now is harmless and costs nothing,
-and gating on `migrationKey()` means you will not react to a migration you do not own if and when one ships. Do
-not build anything that *depends* on it firing.
+| Key | Fired when |
+| --- | --- |
+| `player` | a joining player's inventory or ender chest was rewritten |
+| `inventory` | a container open rewrote the viewed inventory |
+| `block` | one of the plugin's own station block entities was rewritten |
+| `item` | a dropped item entity was rewritten |
+| `startup` | a start-up chunk batch rewrote station inventories |
 
-### What it would carry
+It is a notification, not an admin command reply: gate on the key you care about, and treat the counts as
+"how many stacks this pass rewrote". Do not build anything that depends on `startup` finishing before
+players join — that sweep is spread over ticks.
 
-`migrationKey()` `String` — note there is no `get` prefix on this accessor — identifying which migration ran
-(the javadoc's example value is `"rug"`). Plus the same `addRemoved(int)` / `getRemoved()` accumulator pair as
-`FarmersDelightCleanupEvent`, intended to be summed into the migrate command's reply.
+### What it carries
+
+`migrationKey()` `String` — note there is no `get` prefix on this accessor — plus the same
+`addRemoved(int)` / `getRemoved()` accumulator pair as `FarmersDelightCleanupEvent`. The plugin pre-fills
+`getRemoved()` with the number of stacks that pass rewrote; addon handlers may add to it.
 
 ### Cancellation and threading
 
-Not cancellable. Intended to arrive on the command thread as a one-shot admin signal, with the same Folia
-best-effort allowance as the cleanup event. Since nothing fires it, it never arrives in practice.
+Not cancellable. Arrives on the thread that owns the storage: the player's region for `player`, the container's
+region for `inventory`/`block`, the item's region for `item`, and the region task for `startup`. Keep handlers
+short and do not read other regions from them.
 
 ### Example
 
