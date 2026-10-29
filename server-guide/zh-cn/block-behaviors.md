@@ -342,6 +342,17 @@ custom_cooking_pot_recipes:
 | `wild_plant`、`wild_rice` | 野生植物 | 土壤/水和扩散参数。 |
 | `conditional_block_planting` | 物品行为，不是方块行为 | 物品 `behavior.rules`，将被点击的 CE 方块映射为要种下的方块。 |
 
+### 选项键速查
+
+代码实际读取的完整键集是 `FarmersDelight/tools/behavior-keys.txt`；有门禁保证它与源码同步。资源包里声明了、但没有任何代码读取的选项，现在会在控制台告警并给出相近键建议。
+
+| 行为 | 上文中未覆盖的键 |
+| --- | --- |
+| `cooking_pot` | `open-while-sneaking`、`place-tray-on-open`、`permission`、`input-slots`、`output-slots`、`pending-output-slots`、`container-slots`、`data-key`、`handle-toggle-sound.*`、`support.display`、`support.require-non-full` |
+| `basket` | `transfer-cooldown`、`eject`（关闭后只收集不输出） |
+| `cutting_board` | `max-stack-amount`、`knife-sound`、`data-key` |
+| `skillet` | `add-food-sound`、`sizzle-sound`、`permission`、`support.*` |
+| `rope_gate_wall` | 无选项：闸门直接接入绳索网络，没有可配置行为。 |
 ## 验证一次修改
 
 1. 修改前备份资源文件。

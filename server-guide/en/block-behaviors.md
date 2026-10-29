@@ -374,7 +374,18 @@ without repeating four `events` handlers in its resource pack.
 | `wild_plant`, `wild_rice` | Natural plants | Soil/water and spread settings. |
 | `conditional_block_planting` | Item behavior, not a block behavior | Item `behavior.rules`, mapping a clicked CE block to the planted block. |
 
-## Validate an edit
+### Option keys at a glance
+
+The complete set the code reads is `FarmersDelight/tools/behavior-keys.txt`; a check keeps it in step with the
+source, and an option a pack declares but no reader consumes is now reported on the console with a suggestion.
+
+| Where | Keys not covered above |
+| --- | --- |
+| `cooking_pot` | `open-while-sneaking`, `place-tray-on-open`, `permission`, `input-slots`, `output-slots`, `pending-output-slots`, `container-slots`, `data-key`, `handle-toggle-sound.*`, `support.display`, `support.require-non-full` |
+| `basket` | `transfer-cooldown`, `eject` (off keeps collection only) |
+| `cutting_board` | `max-stack-amount`, `knife-sound`, `data-key` |
+| `skillet` | `add-food-sound`, `sizzle-sound`, `permission`, `support.*` |
+| `rope_gate_wall` | No options: the gate is wired to the rope network and has no configurable behaviour. |## Validate an edit
 
 1. Keep a backup of the resource before editing.
 2. Run `/ce reload all`.
