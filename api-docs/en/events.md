@@ -39,7 +39,7 @@ annotation at all, but treat it as equally closed; nothing in the plugin expects
 | `FarmersDelightCookStartEvent` | A cooking pot goes from no matched recipe to a matched one | No |
 | `FarmersDelightHarvestEvent` | A mushroom colony is sheared/knifed, or mature rice is harvested | No |
 | `FarmersDelightMealConsumedEvent` | A player finishes a FarmersDelight meal, snack, drink or sweet | No |
-| `FarmersDelightMigrateEvent` | The legacy-id migration rewrote a player, container, station, item or start-up batch | No (accumulates a count) |
+| `FarmersDelightMigrateEvent` | The legacy-id migration rewrote a player, container, item or start-up batch | No (accumulates a count) |
 | `FarmersDelightProduceEvent` | A station hands a produced item to a player | No |
 | `FarmersDelightRecipeDiscoveryEvent` | A player's recipe-discovery state really changes (unlock / re-lock) | No |
 | `FarmersDelightReloadEvent` | A FarmersDelight reload finishes | No |
@@ -406,7 +406,6 @@ thread that owns that storage. The `migrationKey()` values in use are:
 | --- | --- |
 | `player` | a joining player's inventory or ender chest was rewritten |
 | `inventory` | a container open rewrote the viewed inventory |
-| `block` | one of the plugin's own station block entities was rewritten |
 | `item` | a dropped item entity was rewritten |
 | `startup` | a start-up chunk batch rewrote station inventories |
 
@@ -423,7 +422,7 @@ players join — that sweep is spread over ticks.
 ### Cancellation and threading
 
 Not cancellable. Arrives on the thread that owns the storage: the player's region for `player`, the container's
-region for `inventory`/`block`, the item's region for `item`, and the region task for `startup`. Keep handlers
+region for `inventory`, the item's region for `item`, and the region task for `startup`. Keep handlers
 short and do not read other regions from them.
 
 ### Example

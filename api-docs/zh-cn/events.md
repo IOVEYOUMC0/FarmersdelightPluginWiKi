@@ -28,7 +28,7 @@ getServer().getPluginManager().registerEvents(new MyFarmersDelightListener(), th
 | `FarmersDelightCookStartEvent`           | 炖锅从"无匹配配方"变为"有匹配配方"                         | 否           |
 | `FarmersDelightHarvestEvent`             | 蘑菇簇被剪刀 / 小刀采收，或成熟稻谷被采收                      | 否           |
 | `FarmersDelightMealConsumedEvent`        | 玩家吃完农夫乐事的料理、零食、饮品或甜点                        | 否           |
-| `FarmersDelightMigrateEvent`             | legacy-id 迁移改写了玩家/容器/工作站/物品或启动批次       | 否（累加计数）     |
+| `FarmersDelightMigrateEvent`             | legacy-id 迁移改写了玩家/容器/物品或启动批次       | 否（累加计数）     |
 | `FarmersDelightProduceEvent`             | 工作站把产出物交给玩家                                 | 否           |
 | `FarmersDelightRecipeDiscoveryEvent`     | 玩家的配方发现状态真正变化（解锁 / 重新锁定）                    | 否           |
 | `FarmersDelightReloadEvent`              | FarmersDelight 一次重载完成                       | 否           |
@@ -335,7 +335,6 @@ FarmersDelight 在每次「确实改写了至少一个旧 ID 堆叠」的存储�
 | --- | --- |
 | `player` | 玩家进服时的背包或末影箱被改写 |
 | `inventory` | 打开容器时视图内的物品被改写 |
-| `block` | 插件自己的工作站方块实体被改写 |
 | `item` | 掉落的物品实体被改写 |
 | `startup` | 启动扫描的某个区块批次改写了工作站库存 |
 
@@ -347,7 +346,7 @@ FarmersDelight 在每次「确实改写了至少一个旧 ID 堆叠」的存储�
 
 ### 取消与线程
 
-不可取消。到达线程是存储的属主线程：`player` 为玩家所在区域，`inventory`/`block` 为容器/方块所在区域，`item` 为物品实体所在区域，`startup` 为区块任务。处理器保持简短，不要在其中读取其他区域。
+不可取消。到达线程是存储的属主线程：`player` 为玩家所在区域，`inventory` 为容器所在区域，`item` 为物品实体所在区域，`startup` 为区块任务。处理器保持简短，不要在其中读取其他区域。
 
 ### 示例
 
