@@ -153,6 +153,8 @@ damage-type:
 
 Paper discovers the managed packs under `plugins/FarmersDelight/datapacks/` during startup. These three switches keep their meaning. Common tags come from `common-tags.yml`, backstabbing stays in `config.yml`, and stove damage definitions and tags come from `damage-types.yml`. BAC and CAB own their cardiac-arrest and falling-coconut definitions in their respective `damage-types.yml` files.
 
+The backstab enchant is configured under `enchantments` in `config.yml`: `compatibility.auto-disable-on-conflict` (default true) stands down only when **another plugin takes over the enchanting table** (hooks `PrepareItemEnchantEvent`). Enchantments other plugins merely register (for example a maid plugin's `touhou_little_maid:impeding`) are reported but no longer disable backstab; set `compatibility.disable-on-custom-enchantments: true` for the old strict rule.
+
 Existing world packs remain active during the migration boot. Their definitions are copied into the managed directory, and the old directory is removed only after copying succeeds. Migration no longer creates automatic backups. Legacy damage JSON is imported when no damage YAML exists; an existing YAML configuration takes precedence. The next full startup uses the plugin-managed packs. Registry IDs stay unchanged; keep IDs already used by your world.
 
 JSON under `datapacks/` is generated output. Configuration changes require a full restart. `/fd reload enchant` and `/fd reload damage` regenerate files without making new registry entries live in the current run. FD and VD no longer request server data reloads. New addon contributions to vanilla tags still require the next startup. Existing backup directories are left untouched.
@@ -169,6 +171,12 @@ advancements:
 Turn the whole advancement tree off with `enabled: false`. Left on, `auto-disable-missing: true` hides
 advancements whose CraftEngine content you deleted so the tree stays completable. Background:
 [Migration & upgrades](migration.md) and [Advancements](../../api-docs/en/advancements.md).
+
+Advancement names are client translation keys, which need the bundled UltimateAdvancementAPI build to render in each
+client's language. With another build the plugin still works: names fall back to the English text from the bundled
+resource pack, announcements use that build's own English message, and the console logs one
+`advancement.display_fallback` warning. Installing the bundled build restores client language and the names' own
+colours.
 
 ## Where the deeper knobs live
 

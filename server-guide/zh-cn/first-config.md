@@ -146,6 +146,8 @@ damage-type:
 
 Paper 启动时发现并加载 `plugins/FarmersDelight/datapacks/` 内的受管数据包；这三个开关保持原义。标签来源是 `common-tags.yml`，背刺设置仍在 `config.yml`，炉灶伤害与伤害标签在 `damage-types.yml`。BAC 的心脏骤停、CAB 的落椰伤害分别由所属插件自己的 `damage-types.yml` 管理。
 
+背刺附魔的开关在 `config.yml` 的 `enchantments` 段：`compatibility.auto-disable-on-conflict`（默认 true）只在检测到**其它插件接管附魔台**（监听 `PrepareItemEnchantEvent`）时停用背刺；其它插件注册的自定义附魔（例如女仆插件的 `touhou_little_maid:impeding`）默认只记录、不再停用。需要旧行为时把 `compatibility.disable-on-custom-enchantments` 设为 true。
+
 旧世界目录中的受管包在迁移这次启动仍正常加载，随后迁入插件受管目录，复制成功后清理旧目录，不再自动生成备份。没有伤害 YAML 时会导入旧 JSON；已有 YAML 时以 YAML 为准。下次完整启动切换到插件目录。注册 ID 保持不变，不要改名已有世界使用的附魔或伤害类型。
 
 `datapacks/` 内的 JSON 是生成产物，修改配置后需完整重启。`/fd reload enchant`、`/fd reload damage` 可重新生成文件，但不会使新注册内容在本次运行生效。FD 与 VD 不再主动调用服务器数据重载；新增附属原版标签成员仍需下一次启动。此前已有的备份目录不会自动清理。
@@ -161,6 +163,10 @@ advancements:
 
 设 `enabled: false` 关掉整棵进度树。保持开启时，`auto-disable-missing: true` 会隐藏那些你删掉了 CraftEngine 内容的
 进度，让进度树仍可完成。背景见[迁移与升级](migration.md)与[进度](../../api-docs/zh-cn/advancements.md)。
+
+进度名称是客户端翻译键，需要随附的 UltimateAdvancementAPI 构建才能按各客户端语言渲染。装了其它版本时插件不会失败：
+名称回退为随附资源包里的英文文本，达成公告用该构建自带的英文消息，控制台会打一次 `advancement.display_fallback`
+警告；安装随附的构建即可恢复客户端语言与名称自带的颜色。
 
 ## 更深的开关在哪
 

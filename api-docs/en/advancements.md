@@ -25,7 +25,8 @@ UAA-bound build later, and rebuilds it across `/fd reload`.
 
 ## Availability
 
-A CE pack declares advancement trees with the `farmersdelight_advancements` root key in any YAML under `configuration/`; CraftEngine reads them while loading packs and hands them to FD. The key has to carry the `farmersdelight_` prefix: CraftEngine claims `advancements` / `advancement` itself (its parser is an empty stub), so nothing would read a section under those names. The namespace is the pack's `namespace` from its `pack.yml`; to attach trees for several namespaces to one pack, write `farmersdelight_advancements#<namespace>:`. When no node declares `x` / `y`, FD lays out the tree from its `parent` relationships using the patched UAA's vanilla layout algorithm. If coordinates are present, the manual layout is preserved. Java `AdvancementTree` callers retain their supplied coordinates.
+A CE pack declares advancement trees with the `farmersdelight_advancements` root key in any YAML under `configuration/`; CraftEngine reads them while loading packs and hands them to FD. The key has to carry the `farmersdelight_` prefix: CraftEngine claims `advancements` / `advancement` itself (its parser is an empty stub), so nothing would read a section under those names. The namespace is the pack's `namespace` from its `pack.yml`; to attach trees for several namespaces to one pack, write `farmersdelight_advancements#<namespace>:`. When no node declares `x` / `y`, FD lays out the tree from its `parent` relationships using the patched UAA's vanilla layout algorithm. If coordinates are present, the manual layout is preserved. Java `AdvancementTree` callers retain their supplied coordinates. Each advancement may also carry `experience: <amount>` to declare the experience given on
+completion (optional; nothing is given by default).
 
 ```java
 public static boolean isAvailable();
@@ -111,6 +112,8 @@ public AdvancementTree multiTask(String id, String parentId, ItemStack icon, Str
 public AdvancementTree requires(String advancementId, String... craftEngineIds);
 public AdvancementTree requiresCriterion(String advancementId, String criterion, String... craftEngineIds);
 
+public AdvancementTree experience(String advancementId, int experience);
+
 public boolean register();
 ```
 
@@ -119,6 +122,17 @@ public boolean register();
 * `frame` is one of `"task"`, `"goal"`, `"challenge"`.
 * `x` / `y` are `float` grid coordinates — passing int literals is fine, they widen.
 * `multiTask` completes when every named criterion has been granted.
+* `experience` declares the experience given on completion, mirroring the original mod's `rewards.experience` (for
+  example BAC's `cook_fiery_fondue` 50, `crafting_problem` 100 and `chef_of_the_ages` 100). It is given once when the
+  advancement completes — a multi-task one when the last criterion is granted — so partial `awardCriteria` calls give
+  nothing; zero or a negative value clears the declaration. A CE pack's advancement entry accepts
+  `experience: <amount>` too.
+  The experience belongs to the advancement definition: a Java addon calls `AdvancementTree#experience(id, amount)`,
+  and a CE pack's advancement entry carries `experience: <amount>`. An advancement that declares none gives none
+  (FarmersDelight's own `master_chef` 200, `obtain_netherite_knife` 200 and `plant_all_crops` 100 are written on
+  their node declarations). FD grants it by overriding UAAPI's existing `Advancement#giveReward(Player)` hook and
+  dispatching to the player's own thread, so no new UAAPI API is involved; a third-party plugin using UAAPI
+  directly uses the same hook.
 * `register()` returns `false` when there is no root, when FarmersDelight is unavailable, or when the
   build fails. It returns `true` when the tree was accepted — note that "accepted" includes the case
   where the advancement system is not up yet: the definitions are stored and the tab is built once the
@@ -130,6 +144,28 @@ Titles and descriptions are client translation keys resolved from the client's r
 literal text which clients render verbatim when the key is unknown. Both addons use the convention
 `<tab-id>.advancement.<id>` and `<tab-id>.advancement.<id>.desc`. Add matching entries to your lang
 file or the keys render as-is.
+
+### Chat announcement
+
+The announcement follows the vanilla format: the client localizes `chat.type.advancement.task` / `.goal` /
+`.challenge`, and the title is wrapped in brackets painted with the frame colour (`task` and `goal` green,
+`challenge` dark purple). The hover box shows title, newline, description — the title appears once — and the
+component-based displays' hover text carries the frame colour too.
+
+A colour carried by the component or the translation wins over that default: `§` codes written into the resource
+pack's translation survive, for example `"crabbersdelight.advancement.get_pearl": "§6Golden name"` — the advancement
+screen renders the same name, so both show that colour.
+
+### Component titles
+
+When the title is a translation key, pass it as a component: this repository's UAAPI accepts
+`new AdvancementDisplay(icon, BaseComponent title, BaseComponent description, frame, showToast, announceChat, x, y)`.
+In component mode the advancement screen, the toast and the chat announcement are all rendered by the client in its
+own language, and a style carried by the component is kept (the announcement's brackets still take the frame
+colour). A component without a colour of its own gets the frame colour — the same default the text constructors use
+as `defaultColor` — so the advancement screen title follows `task` / `goal` / `challenge`; a colour carried by the
+component, or a `§` code in the translation text, wins. FarmersDelight works exactly this way, so no custom display
+subclass is involved.
 
 ### A real tree
 
@@ -154,7 +190,12 @@ AdvancementTree tree = FarmersDelightAdvancements.tree(TAB_ID)
         .multiTask(CRAFTING_PROBLEM, BREW_DRINK,
                 icon("brewinandchewin:steel_toe_stout", Material.POTION),
                 prefix(CRAFTING_PROBLEM), prefix(CRAFTING_PROBLEM) + ".desc",
-                "challenge", 3, 0, CRAFTING_PROBLEM_DRINKS);
+                "challenge", 3, 0, CRAFTING_PROBLEM_DRINKS)
+        // Optional: the experience given on completion, the original mod's rewards.experience.
+        // It can be declared anywhere in the chain; it applies when register() runs, and the id must be declared
+        // in this tree.
+        .experience(COOK_FIERY_FONDUE, 50)
+        .experience(CRAFTING_PROBLEM, 100);
 
 boolean ok = tree.register();
 

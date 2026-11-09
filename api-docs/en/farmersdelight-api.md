@@ -41,8 +41,9 @@ first, not that its enable *succeeded*, which is exactly why the gate is there. 
 
 Several api methods already no-op internally when this is false (`registerCookingPotRecipe`,
 `registerCuttingBoardRecipe`, `createItemDisplay` and friends check it themselves), but the check is cheap and
-silent failure is worse than an explicit early return. Others — every scheduling entry point — throw rather
-than no-op; see the scheduling page.
+silent failure is worse than an explicit early return. The scheduling entry points are the exception to the
+"no-op" rule: they drop the task silently, and only the window between `enabled = true` and the adapter being
+built throws (see the scheduling page).
 
 ### `boolean isFolia()`
 
@@ -274,6 +275,12 @@ if (FarmersDelightApi.isDebugEnabled("startup")) {
 Use the `startup` category for boot census lines, matching FarmersDelight's own usage. Category names are
 whatever the operator writes in `debug.categories`; FarmersDelight's internals use ids such as `startup`,
 `config` and `recipe`.
+
+The full set FarmersDelight uses is `startup`, `reload`, `config`, `recipe`, `tags`, `resource`, `gui`,
+`enchant`, `interact`, `cooking_pot`, `stove`, `skillet` and `handheld` (the per-click handheld-cooking
+diagnostics); `*` or `all` enables every category. Those diagnostic lines respect the master switch too:
+with it off the message is not even formatted (`logDetail` formats only when INFO can be printed or FINE
+is loggable), so the default configuration neither prints them nor pays for building them.
 
 ## Heat source queries
 

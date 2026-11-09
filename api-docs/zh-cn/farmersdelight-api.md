@@ -31,7 +31,7 @@ if (!FarmersDelightApi.get().isAvailable()) {
 
 BrewinAndChewin 也这么做：它的 `onEnable` 先过自己的热重载守卫，然后立刻用 `isAvailable()` 把关，检查不过就 `disablePlugin(this)`——半启用的附属比直接禁用更糟。必需依赖只能保证 FarmersDelight **先被加载**，保证不了它 enable **成功**，这正是这道关卡存在的理由。依赖写在 `paper-plugin.yml` 的 `dependencies.server` 下（`CraftEngine` 与 `FarmersDelight`，都是 `required: true`），不使用 `depend` / `softdepend`。
 
-有些 api 方法内部已经会在它为 false 时静默返回（`registerCookingPotRecipe`、`registerCuttingBoardRecipe`、 `createItemDisplay` 等自己就查），但这个检查很便宜，而静默失败比显式提前返回糟糕得多。另一些——所有调度类 入口——不是静默返回而是**抛异常**，见调度页。
+有些 api 方法内部已经会在它为 false 时静默返回（`registerCookingPotRecipe`、`registerCuttingBoardRecipe`、 `createItemDisplay` 等自己就查），但这个检查很便宜，而静默失败比显式提前返回糟糕得多。调度入口是个例外：任务会被**静默丢弃**；只有 `enabled = true` 到适配层构建之间那个窗口会抛异常，见调度页。
 
 ### `boolean isFolia()`
 
@@ -200,6 +200,8 @@ if (FarmersDelightApi.isDebugEnabled("startup")) {
 ```
 
 启动期的普查行统一用 `startup` 分类，与 FarmersDelight 自身用法一致。分类名就是服主写在 `debug.categories` 里的字符串；FarmersDelight 内部用到的有 `startup`、`config`、`recipe` 等。
+
+FarmersDelight 自己用到的分类有 `startup`、`reload`、`config`、`recipe`、`tags`、`resource`、`gui`、`enchant`、`interact`、`cooking_pot`、`stove`、`skillet`、`handheld`；其中 `handheld` 是手持烹饪（煎锅/烤串）的逐次诊断。写 `*` 或 `all` 打开全部分类。这些诊断行本身也遵守总开关：关闭时连消息串都不生成（`logDetail` 只在INFO 可打或 FINE 可记录时才格式化），所以默认配置下它们既不出现在控制台、也不产生格式化开销。
 
 ## 热源查询
 

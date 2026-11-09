@@ -25,7 +25,7 @@ icon: calendar-check
 
 ## 可用性
 
-CE 内容包可在 `configuration/` 下的任意 YAML 里用 `farmersdelight_advancements` 根键提供进度树，由 CraftEngine 在加载数据包时读出来交给 FD。根键必须带 `farmersdelight_` 前缀：CraftEngine 自己占用了 `advancements` / `advancement`（其解析实现是空的），用那两个名字的段谁都不会读。命名空间默认取数据包 `pack.yml` 里的 `namespace`；要给一个数据包挂多个命名空间的进度树，写 `farmersdelight_advancements#<命名空间>:`。配置树未填写任何 `x` / `y` 时按 `parent` 关系调用项目 UAA 补丁版的原版布局算法；只要写了坐标就保留手动布局。Java `AdvancementTree` 仍使用调用方提供的坐标。
+CE 内容包可在 `configuration/` 下的任意 YAML 里用 `farmersdelight_advancements` 根键提供进度树，由 CraftEngine 在加载数据包时读出来交给 FD。根键必须带 `farmersdelight_` 前缀：CraftEngine 自己占用了 `advancements` / `advancement`（其解析实现是空的），用那两个名字的段谁都不会读。命名空间默认取数据包 `pack.yml` 里的 `namespace`；要给一个数据包挂多个命名空间的进度树，写 `farmersdelight_advancements#<命名空间>:`。配置树未填写任何 `x` / `y` 时按 `parent` 关系调用项目 UAA 补丁版的原版布局算法；只要写了坐标就保留手动布局。Java `AdvancementTree` 仍使用调用方提供的坐标。 每个进度下面还可以写 `experience: <数值>`，声明达成时发放的经验（可选，默认不发）。
 
 ```java
 public static boolean isAvailable();
@@ -94,6 +94,8 @@ public AdvancementTree multiTask(String id, String parentId, ItemStack icon, Str
 public AdvancementTree requires(String advancementId, String... craftEngineIds);
 public AdvancementTree requiresCriterion(String advancementId, String criterion, String... craftEngineIds);
 
+public AdvancementTree experience(String advancementId, int experience);
+
 public boolean register();
 ```
 
@@ -101,11 +103,37 @@ public boolean register();
 * `frame` 取 `"task"`、`"goal"`、`"challenge"` 之一。
 * `x` / `y` 是 `float` 网格坐标 —— 直接传 int 字面量没问题，会自动加宽。
 * `multiTask` 在所有具名 criterion 都被授予后完成。
+* `experience` 声明达成时发放的经验，对应原模组的 `rewards.experience`（例如 BAC 的 `cook_fiery_fondue` 50、
+  `crafting_problem` 100、`chef_of_the_ages` 100）。进度完成时发一次；多任务进度在所有 criterion 集齐时发一次，
+  用 `awardCriteria` 部分授予不发；传 0 或负数取消声明。CE 内容包的进度段里也可以写 `experience: <数值>`。
+  经验是进度定义自己的属性：Java 附属用 `AdvancementTree#experience(id, amount)`，CE 内容包的进度条目写
+  `experience: <数值>`。没有声明经验的进度不发经验（FD 自带页里 `master_chef` 200、`obtain_netherite_knife` 200、
+  `plant_all_crops` 100 就是在各自的 node 声明上写的）。实现上 FD 是覆写 UAAPI 上游就有的
+  `Advancement#giveReward(Player)` 来发经验（并通过调度器切到玩家自己的线程），没有给 UAAPI 增加新 API；直接用
+  UAAPI 的第三方插件也用同一个钩子。
 * `register()` 在没有 root、FarmersDelight 不可用、或构建失败时返回 `false`；被接受时返回 `true` —— 注意"被接受" 包含进度系统尚未就绪的情况：此时定义会被保存下来，等系统就绪后再构建标签页。
 
 ### 翻译键
 
 标题和描述是客户端翻译键，由客户端资源包解析；也可以直接写字面文本，客户端在键未知时会原样渲染。两个附属插件都 采用 `<tab-id>.advancement.<id>` 与 `<tab-id>.advancement.<id>.desc` 的约定。记得往你的 lang 文件里加上对应条目， 否则键名会被原样显示。
+
+### 聊天公告
+
+达成公告按原版格式发送：客户端本地化 `chat.type.advancement.task` / `.goal` / `.challenge`，标题放在方括号里，
+方括号取边框色（`task`、`goal` 绿，`challenge` 深紫）。悬停框是「标题 + 换行 + 描述」，标题只出现一次；组件式显示的
+悬停文字同样带边框色。
+
+颜色优先取组件或文本自带的颜色：资源包语言文件里写的 `§` 颜色会覆盖默认边框色，例如
+`"crabbersdelight.advancement.get_pearl": "§6金色的名字"`——同一条名称也是进度界面渲染的内容，两处显示同一个颜色。
+
+### 组件标题
+
+标题是翻译键时，直接以组件传给显示对象：本仓库的 UAAPI 支持
+`new AdvancementDisplay(icon, BaseComponent title, BaseComponent description, frame, showToast, announceChat, x, y)`。
+组件显示模式下进度界面、弹框与聊天公告都由客户端按自己的语言渲染，组件自带的样式会保留（公告的方括号仍取边框色）。
+组件自身没有颜色时由 API 补上边框色（与文本构造器的 `defaultColor` 一致），所以进度界面标题会随
+`task` / `goal` / `challenge` 上色；组件自带的颜色或翻译文本里的 `§` 优先。FarmersDelight 本体就是这样用的，
+不需要自定义显示子类。
 
 ### 一棵真实的树
 
@@ -130,7 +158,11 @@ AdvancementTree tree = FarmersDelightAdvancements.tree(TAB_ID)
         .multiTask(CRAFTING_PROBLEM, BREW_DRINK,
                 icon("brewinandchewin:steel_toe_stout", Material.POTION),
                 prefix(CRAFTING_PROBLEM), prefix(CRAFTING_PROBLEM) + ".desc",
-                "challenge", 3, 0, CRAFTING_PROBLEM_DRINKS);
+                "challenge", 3, 0, CRAFTING_PROBLEM_DRINKS)
+        // 可选：达成时发放的经验，对应原模组的 rewards.experience。
+        // 可以写在链式调用的任何位置，register() 时才生效；id 必须是这棵树里声明过的。
+        .experience(COOK_FIERY_FONDUE, 50)
+        .experience(CRAFTING_PROBLEM, 100);
 
 boolean ok = tree.register();
 

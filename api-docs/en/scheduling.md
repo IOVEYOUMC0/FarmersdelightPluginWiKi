@@ -256,8 +256,8 @@ public final class Schedulers {
 Note it is *not* the addon's only scheduling route, and do not copy it as if it were. It covers exactly the
 two api calls it wraps. **Delayed** location-bound work calls `FarmersDelightApi.get().runLaterAtLocation(...)`
 directly — `KegManager`, `KegListener` and `BrewinAdvancementListener` each do — because the helper has no
-delayed method. Per-entity work calls Folia's own `entity.getScheduler().run(...)` directly, because the api
-exposes no entity-scheduling helper at all (see *What is not exposed* below).
+delayed method. Per-entity work goes through the api's own `runForEntity` / `runLaterForEntity` instead of
+touching Folia's `Entity#getScheduler()` (see the two sections above).
 
 One detail if you copy the shape: the `plugin` parameter on both wrapper methods is accepted and then unused.
 The api resolves FarmersDelight's plugin instance itself, and the task is owned by FarmersDelight rather than
@@ -267,9 +267,9 @@ by your plugin — which is also why cancelling in your `onDisable` matters.
 
 The internal scheduler adapter has more: entity scheduling with an explicit **retired callback**, async
 execution (`tryRunAsync`), region-bound repeating tasks, and an `isOwnedByCurrentRegion(Location)` check.
-**None of these are on the api surface** at the current revision. If you need an async file write, use
-Bukkit's own async scheduler; if you need the retired-callback shape, use Folia's `Entity#getScheduler()`
-directly.
+**None of these are on the api surface** at the current revision — the api does expose `runForEntity` and
+`runLaterForEntity`, but without the retired callback. If you need an async file write, use Bukkit's own async
+scheduler; if you need the retired-callback shape, use Folia's `Entity#getScheduler()` directly.
 
 ## Threading of api calls generally
 
