@@ -77,7 +77,7 @@ if (version >= 1) {
 | ----------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
 | `recipes`                     | 运行时配方注册，以及通用配方书 / 编辑器：`registerRecipeType`、`registerCookingPotRecipe`、`registerCuttingBoardRecipe`、`openRecipeBook`、`openRecipeEditor` |
 | `item-displays`               | 纯数据包物品展示：`createItemDisplay`、`updateItemDisplay`、`removeItemDisplay`                                                                   |
-| `scheduler`                   | Folia 安全的调度封装：`runAtLocation`、`runLaterAtLocation`、`runRepeating`                                                                      |
+| `scheduler`                   | Folia 安全的调度封装：`runAtLocation`、`runLaterAtLocation`、`runForEntity`、`runLaterForEntity`、`runLater`、`runRepeating`，以及 `isOwnedByCurrentRegion` 判定                |
 | `buffs`                       | 自定义 buff 注册表与 buff boss 栏渲染通道                                                                                                          |
 | `station-query`               | `com.huidu.farmersdelight.api.block`：工作站识别与只读快照                                                                                        |
 | `harvest-event`               | Java 侧采收处理的 `FarmersDelightHarvestEvent`                                                                                               |

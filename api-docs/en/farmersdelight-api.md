@@ -110,7 +110,7 @@ The complete set answered by the current build:
 | --- | --- |
 | `recipes` | Runtime recipe registration plus the generic recipe book and editor: `registerRecipeType`, `registerCookingPotRecipe`, `registerCuttingBoardRecipe`, `openRecipeBook`, `openRecipeEditor` |
 | `item-displays` | Packet-only item displays: `createItemDisplay`, `updateItemDisplay`, `removeItemDisplay` |
-| `scheduler` | Folia-safe scheduling helpers: `runAtLocation`, `runLaterAtLocation`, `runRepeating` |
+| `scheduler` | Folia-safe scheduling helpers: `runAtLocation`, `runLaterAtLocation`, `runForEntity`, `runLaterForEntity`, `runLater`, `runRepeating`, plus the `isOwnedByCurrentRegion` predicates |
 | `buffs` | The custom buff registry and the buff bossbar render channels |
 | `station-query` | `com.huidu.farmersdelight.api.block`: station identification and read-only snapshots |
 | `harvest-event` | `FarmersDelightHarvestEvent` for the Java-side harvest handlers |
