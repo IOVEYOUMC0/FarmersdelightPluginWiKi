@@ -135,6 +135,7 @@ The complete set answered by the current build:
 | `meal-consumed-event` | `FarmersDelightMealConsumedEvent` after a player finishes a FarmersDelight meal, snack, drink or sweet |
 | `station-events` | `FarmersDelightStationPlacedEvent` / `FarmersDelightStationBrokenEvent` for the four built-in stations |
 | `packed-storage` | CE-neutral packed block data in an item's `custom_data` (`api.storage.PackedData`, `api.storage.PackedStorageApi`) |
+| `warning-throttle` | `api.util.WarningThrottle` for one console warning per feature and world inside a cooldown |
 
 **Single build.** The recipe editor, the recipe-to-recipe jumps and handheld skillet cooking are all part of
 the same source tree. Each of the three still obeys its operator switch (`config.yml: recipe-editor.enabled`,
