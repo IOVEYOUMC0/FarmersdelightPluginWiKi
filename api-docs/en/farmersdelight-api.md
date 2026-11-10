@@ -78,8 +78,10 @@ decremented, never reused, and never bumped for internal refactors. Removals and
 made under this scheme at all, so an addon compiled against revision N keeps compiling and linking against
 every revision greater than N.
 
-The current value is **5**. Revision 5 added feature ids for api areas that already existed but were not probe-able: `tags`, `container-gui`, `recipe-editor`, `config-helpers`, `text` and `advancements`, plus `meal-consumed-event` and `station-events` for the new consumption and station events. Revision 4 added the async editor contract (`api.recipe.AsyncRecipeEditor`). Revision 3 added `api.visual.DisplayGroup` (a group that holds packet displays and declares them live for the cleanup sweep) and `api.block.HeatSources` (per-plugin heat-source declarations, replayed after a reload). Revision 1 was the first to expose `apiVersion()` itself. On a build older than that the
+The current value is **5**. Revision 5 is the revision that ships with FarmersDelight **1.0.4**: it gained the feature ids `tags`, `container-gui`, `recipe-editor`, `config-helpers`, `text` and `advancements`, the `meal-consumed-event` and `station-events` ids, the `isOwnedByCurrentRegion(Entity)` / `isOwnedByCurrentRegion(Location)` predicates, and the `packed-storage`, `warning-throttle` and `key-locks` api areas. Revision 4 added the async editor contract (`api.recipe.AsyncRecipeEditor`). Revision 3 added `api.visual.DisplayGroup` (a group that holds packet displays and declares them live for the cleanup sweep) and `api.block.HeatSources` (per-plugin heat-source declarations, replayed after a reload). Revision 1 was the first to expose `apiVersion()` itself. On a build older than that the
 method does not exist, so the call throws `NoSuchMethodError` — catch it and treat it as revision 0:
+
+Published revision history: 1.0.0 and 1.0.1 both returned **2**, 1.0.2 and 1.0.3 both returned **4**, and 1.0.4 returns **5**. Additions landed without a bump in 1.0.1 and 1.0.3, so do not infer a missing revision from a gap in that sequence; only the revisions listed here were ever published.
 
 ```java
 int version;
@@ -132,6 +134,7 @@ The complete set answered by the current build:
 | `advancements` | `api.advancement` advancement tree and availability registration |
 | `meal-consumed-event` | `FarmersDelightMealConsumedEvent` after a player finishes a FarmersDelight meal, snack, drink or sweet |
 | `station-events` | `FarmersDelightStationPlacedEvent` / `FarmersDelightStationBrokenEvent` for the four built-in stations |
+| `packed-storage` | CE-neutral packed block data in an item's `custom_data` (`api.storage.PackedData`, `api.storage.PackedStorageApi`) |
 
 **Single build.** The recipe editor, the recipe-to-recipe jumps and handheld skillet cooking are all part of
 the same source tree. Each of the three still obeys its operator switch (`config.yml: recipe-editor.enabled`,
