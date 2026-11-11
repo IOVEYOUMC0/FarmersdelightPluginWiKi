@@ -25,7 +25,7 @@ internals, not a runnable plugin:
 ```bash
 # in the FarmersDelight repo
 ./gradlew apiJar
-# -> build/libs/farmersdelight-plugin-1.0.3-api.jar
+# -> build/libs/farmersdelight-plugin-1.0.4-api.jar
 ```
 
 The same jar is published as the module's main artifact under the coordinate below, so the addon-facing
@@ -36,14 +36,14 @@ contract is one artifact in every channel.
 The jar does not need to be copied around: Declare it as a normal dependency on the published coordinate:
 
 ```kotlin
-compileOnly("com.huidu.farmersdelight:farmersdelight-plugin:1.0.3")
+compileOnly("com.huidu.farmersdelight:farmersdelight-plugin:1.0.4")
 ```
 
 `compileOnly` is the right scope: the real FarmersDelight plugin supplies the implementation at runtime. Shading
 the api jar into your addon would give you a second, dead copy of those classes.
 
 The coordinate resolves through one of two channels. The version is the same in both, pinned to the
-FarmersDelight release your addon is written against — `1.0.3` here.
+FarmersDelight release your addon is written against — `1.0.4` here.
 
 ### Local composite build
 
@@ -90,7 +90,7 @@ FarmersDelight repository is tagged with it, so bump the version in step with th
 The usual addon `settings.gradle.kts` declares both and lets the checkout win when it is there:
 
 ```kotlin
-val farmersDelightApiVersion = "1.0.3"
+val farmersDelightApiVersion = "1.0.4"
 val farmersDelightCheckout = file("../FarmersDelight")
 
 sourceControl {

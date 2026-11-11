@@ -118,6 +118,13 @@ if (FarmersDelightApi.get().hasFeature("knife-drop-rules")) {
 }
 ```
 
+## 依赖 CraftEngine 的接口类型
+
+有三个 api 类型刻意以 CraftEngine 为底层，只能被编译期带 CraftEngine 的插件使用（附属模板已经声明，并使用
+`join-classpath: true`）：`api.block.CraftEngineBlockAccess`（世界/方块实体访问）、`api.util.CeItemInterop`
+（CraftEngine 物品与 Bukkit stack 互转）与 `api.pack.AddonPackSections`（内容包段解析基类）。
+`com.huidu.farmersdelight.api` 的其余类型公共签名都不含 CraftEngine 类型。
+
 ## PlaceholderAPI 占位符
 
 安装 PlaceholderAPI 后，`farmersdelight` 扩展应答以下占位符：

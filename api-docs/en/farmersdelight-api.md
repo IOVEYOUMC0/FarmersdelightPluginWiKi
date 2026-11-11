@@ -154,6 +154,15 @@ if (FarmersDelightApi.get().hasFeature("knife-drop-rules")) {
 }
 ```
 
+## CraftEngine integration types
+
+Three api types are deliberately backed by CraftEngine and are only usable from a plugin that has
+CraftEngine on its compile classpath (the addon templates already declare it, with
+`join-classpath: true`): `api.block.CraftEngineBlockAccess` (world/block-entity access),
+`api.util.CeItemInterop` (CraftEngine item to Bukkit stack) and `api.pack.AddonPackSections`
+(pack-section parser base class). Everything else in `com.huidu.farmersdelight.api` avoids CraftEngine
+types in its public signatures.
+
 ## PlaceholderAPI placeholders
 
 When PlaceholderAPI is installed, the `farmersdelight` expansion answers these placeholders:

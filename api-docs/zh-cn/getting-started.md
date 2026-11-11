@@ -24,7 +24,7 @@ FarmersDelight 的构建里有一个 `apiJar` 任务，只打包 `com/huidu/farm
 ```bash
 # 在 FarmersDelight 仓库里执行
 ./gradlew apiJar
-# -> build/libs/farmersdelight-plugin-1.0.3-api.jar
+# -> build/libs/farmersdelight-plugin-1.0.4-api.jar
 ```
 
 同一个 jar 也作为该模块的主产物发布，坐标见下。也就是说无论走哪条通道，附属拿到的都是同一份产物。
@@ -34,12 +34,12 @@ FarmersDelight 的构建里有一个 `apiJar` 任务，只打包 `com/huidu/farm
 这个 jar 不需要到处复制：按坐标声明依赖即可：
 
 ```kotlin
-compileOnly("com.huidu.farmersdelight:farmersdelight-plugin:1.0.3")
+compileOnly("com.huidu.farmersdelight:farmersdelight-plugin:1.0.4")
 ```
 
 作用域用 `compileOnly`：运行时由真正的 FarmersDelight 插件提供实现。把 api jar shade 进自己的插件，只会多出 一份永远不会被用到的死类。
 
-这个坐标有两条解析通道，两条通道用的是同一个版本号，也就是你的附属对应的 FarmersDelight 版本——这里是 `1.0.3`。
+这个坐标有两条解析通道，两条通道用的是同一个版本号，也就是你的附属对应的 FarmersDelight 版本——这里是 `1.0.4`。
 
 ### 本地 composite build
 
@@ -83,7 +83,7 @@ sourceControl {
 常见的附属 `settings.gradle.kts` 会同时声明两条通道，并在本地有检出时优先用检出：
 
 ```kotlin
-val farmersDelightApiVersion = "1.0.3"
+val farmersDelightApiVersion = "1.0.4"
 val farmersDelightCheckout = file("../FarmersDelight")
 
 sourceControl {
