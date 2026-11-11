@@ -103,6 +103,7 @@ if (version >= 1) {
 | `station-events`              | 四种内置工作站的 `FarmersDelightStationPlacedEvent` / `FarmersDelightStationBrokenEvent`                                                     |
 | `packed-storage`              | 物品 `custom_data` 里的 CE 中立打包方块数据（`api.storage.PackedData` / `api.storage.PackedStorageApi`）  |
 | `warning-throttle`            | `api.util.WarningThrottle`：同一功能/世界在冷却期内只告警一次                                  |
+| `key-locks`                  | `api.util.KeyLocks`：按方块/位置字符串取用的有界条带锁                        |
 
 **单构建**：游戏内配方编辑器、配方关联跳转、手持煎锅烹饪都在同一份源码里。这三项功能仍受运维开关控制
 （`config.yml: recipe-editor.enabled`、`recipe-navigation.jumps`、`skillet.handheld`）。
