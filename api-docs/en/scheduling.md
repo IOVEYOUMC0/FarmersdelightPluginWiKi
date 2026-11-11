@@ -266,10 +266,12 @@ by your plugin — which is also why cancelling in your `onDisable` matters.
 ## What is not exposed
 
 The internal scheduler adapter has more: entity scheduling with an explicit **retired callback**, async
-execution (`tryRunAsync`), region-bound repeating tasks, and an `isOwnedByCurrentRegion(Location)` check.
-**None of these are on the api surface** at the current revision — the api does expose `runForEntity` and
-`runLaterForEntity`, but without the retired callback. If you need an async file write, use Bukkit's own async
-scheduler; if you need the retired-callback shape, use Folia's `Entity#getScheduler()` directly.
+execution (`tryRunAsync`) and region-bound repeating tasks.
+**None of these are on the api surface** at the current revision. The api does expose `runForEntity`,
+`runLaterForEntity` and the `isOwnedByCurrentRegion(Entity)` / `isOwnedByCurrentRegion(Location)` predicates
+(use them to decide between running inline and hopping to the entity's scheduler), but without the retired
+callback. If you need an async file write, use Bukkit's own async scheduler; if you need the
+retired-callback shape, use Folia's `Entity#getScheduler()` directly.
 
 ## Threading of api calls generally
 

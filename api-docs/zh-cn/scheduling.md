@@ -206,7 +206,7 @@ public final class Schedulers {
 
 ## 没有暴露的部分
 
-内部调度适配层还有更多能力：**带 retired 回调**的实体调度、异步执行（`tryRunAsync`）、区域绑定的重复任务，以及 `isOwnedByCurrentRegion(Location)` 判定。**当前修订下这些都不在 api 接口面上。** 需要异步写文件就用 Bukkit 自己的异步调度器；需要 retired 回调那种形状，直接用 Folia 的 `Entity#getScheduler()`。
+内部调度适配层还有更多能力：**带 retired 回调**的实体调度与异步执行（`tryRunAsync`）。**当前修订下这些不在 api 接口面上。** api 已暴露 `runForEntity`、`runLaterForEntity` 与 `isOwnedByCurrentRegion(Entity)` / `isOwnedByCurrentRegion(Location)` 判定（用它们决定内联执行还是切到实体调度器），但没有 retired 回调。需要异步写文件就用 Bukkit 自己的异步调度器；需要 retired 回调那种形状，直接用 Folia 的 `Entity#getScheduler()`。
 
 ## api 调用的线程要求，总览
 

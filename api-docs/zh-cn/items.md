@@ -34,7 +34,8 @@ public static String       customIdOf(ItemStack item);
 
 `isCustomItem` / `customIdOf` —— 是否为 CraftEngine 自定义物品，以及它的自定义 id（纯原版材质或空 stack 返回 `null`）。
 
-真实附属插件就是这么封装的。BrewinAndChewin 的 `BrewinItems` 是一层很薄的转发，外加一个缓存：
+`FarmersDelightItems.create` 内部已经做了记忆化：每个 id 只构造一次 CraftEngine 物品，对外发克隆，并在
+CraftEngine 重载时清空缓存。附属只需要一层薄转发，不要再叠第二层缓存：
 
 ```java
 import com.huidu.farmersdelight.api.item.FarmersDelightItems;
@@ -47,29 +48,6 @@ public static ItemStack create(String itemId) {
     return FarmersDelightItems.create(itemId);
 }
 ```
-
-构造一个 CraftEngine 物品会重新解析它的 MiniMessage 名称，放在逐 tick 的路径上开销是能测出来的。BrewinAndChewin 按 id 记忆已构造的 stack 并对外发克隆，重载时清空缓存，好让改过的 CraftEngine 定义生效：
-
-```java
-private static final Map<String, ItemStack> CACHE = new ConcurrentHashMap<>();
-
-public static ItemStack createCached(String itemId) {
-    if (itemId == null) {
-        return null;
-    }
-    ItemStack base = CACHE.get(itemId);
-    if (base == null) {
-        base = FarmersDelightItems.create(itemId);
-        if (base == null) {
-            return null;
-        }
-        CACHE.put(itemId, base);
-    }
-    return base.clone();
-}
-```
-
-这个模式只在真正的热路径上照抄；一次性调用直接用 `create` 就够了。
 
 ## 标签
 

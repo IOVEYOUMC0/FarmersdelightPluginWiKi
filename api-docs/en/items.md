@@ -36,8 +36,8 @@ empty set for null/air.
 `isCustomItem` / `customIdOf` — whether the stack is a CraftEngine custom item, and its custom id
 (`null` for a plain vanilla material or an empty stack).
 
-This is how the real addons wrap it. BrewinAndChewin's `BrewinItems` is a thin delegation layer plus a
-cache:
+`FarmersDelightItems.create` is already memoized: it builds a CraftEngine item once per id, hands out clones and
+clears the cache when CraftEngine reloads. An addon only needs a thin delegation layer, not a second cache:
 
 ```java
 import com.huidu.farmersdelight.api.item.FarmersDelightItems;
@@ -50,31 +50,6 @@ public static ItemStack create(String itemId) {
     return FarmersDelightItems.create(itemId);
 }
 ```
-
-Building a CraftEngine item re-parses its MiniMessage name, which is measurable on a per-tick path.
-BrewinAndChewin memoizes the built stack by id and hands out clones, clearing the cache on reload so
-edited CraftEngine definitions are picked up:
-
-```java
-private static final Map<String, ItemStack> CACHE = new ConcurrentHashMap<>();
-
-public static ItemStack createCached(String itemId) {
-    if (itemId == null) {
-        return null;
-    }
-    ItemStack base = CACHE.get(itemId);
-    if (base == null) {
-        base = FarmersDelightItems.create(itemId);
-        if (base == null) {
-            return null;
-        }
-        CACHE.put(itemId, base);
-    }
-    return base.clone();
-}
-```
-
-Copy that pattern only for genuinely hot paths; `create` is fine for one-off calls.
 
 ## Tags
 
