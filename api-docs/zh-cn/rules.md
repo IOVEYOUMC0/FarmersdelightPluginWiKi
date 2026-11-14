@@ -70,5 +70,5 @@ public final class NoSpectatorCondition implements RecipeCondition {
 RecipeConditions.register(new NoSpectatorCondition());
 ```
 
-全局条件可通过 `context.recipeType()` / `context.recipeId()` 限定到自己的配方。本修订中条件是附加能力，
+全局条件可通过 `context.recipeType()` / `context.recipeId()` 或重写 `appliesTo(recipeType, recipeId)` 限定到自己的配方。本修订中条件是附加能力，
 不替换 CraftEngine 匹配器，也不给第三方工作站加条件。

@@ -75,5 +75,6 @@ RecipeConditions.register(new NoSpectatorCondition());
 ```
 
 Scope a global condition to your own recipes with `context.recipeType()` / `context.recipeId()`.
-Conditions are additive in this revision; they do not replace CraftEngine matchers or add conditions
-to third-party stations.
+Override `appliesTo(recipeType, recipeId)` to skip unrelated recipes; the default applies to every
+FD recipe path. Conditions are additive in this revision; they do not replace CraftEngine matchers
+or add conditions to third-party stations.
