@@ -141,9 +141,9 @@ The complete set answered by the current build:
 | `rule-registry` | Registerable station/crop rules and recipe conditions (`api.rule`) |
 | `compat-ce` | CraftEngine-pinned advanced access (`api.compat.ce`); not part of the neutral contract |
 
-The `neutral-content`, `rule-registry` and `compat-ce` ids are present in the unreleased development
-build. The next release will bump `apiVersion()` to **6** and ship them together with the matching
-Wiki revision note.
+The `neutral-content`, `rule-registry` and `compat-ce` ids are present in the unreleased 1.0.4
+development tree. `apiVersion()` remains **5** for now; no separate API revision bump is planned
+until a release actually ships these additions.
 
 **Single build.** The recipe editor, the recipe-to-recipe jumps and handheld skillet cooking are all part of
 the same source tree. Each of the three still obeys its operator switch (`config.yml: recipe-editor.enabled`,

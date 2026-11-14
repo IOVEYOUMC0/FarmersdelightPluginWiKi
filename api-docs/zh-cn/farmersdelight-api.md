@@ -108,8 +108,8 @@ if (version >= 1) {
 | `rule-registry`              | 可注册的工作站/作物规则与配方条件（`api.rule`）                                  |
 | `compat-ce`                  | CraftEngine 固定的高级访问层（`api.compat.ce`）；不属于中立契约                    |
 
-`neutral-content`、`rule-registry`、`compat-ce` 三个 id 已存在于未发布的开发构建中；下一次发布会把
-`apiVersion()` 升到 **6**，并同步更新本页的修订说明。
+`neutral-content`、`rule-registry`、`compat-ce` 三个 id 已存在于未发布的 1.0.4 开发树中；
+`apiVersion()` 目前仍为 **5**，在真正发布这些增补前不做单独的修订号变更。
 
 **单构建**：游戏内配方编辑器、配方关联跳转、手持煎锅烹饪都在同一份源码里。这三项功能仍受运维开关控制
 （`config.yml: recipe-editor.enabled`、`recipe-navigation.jumps`、`skillet.handheld`）。
