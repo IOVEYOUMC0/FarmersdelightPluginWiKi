@@ -11,6 +11,7 @@ behavior、pack section 或物品自定义数据互操作的附属需要它；�
 | 类型 | 用途 |
 | --- | --- |
 | `CraftEngineBlockAccess` | 方块 state/controller/world 辅助 |
+| `CeItemInterop` | CraftEngine `Item` ↔ Bukkit `ItemStack` 转换 |
 | `ContentRegistration` | block/item behavior、function、condition、loot-function 注册 |
 | `SlotPlaceholder` | CE 自定义数据里的隐藏容器槽标记 |
 | `TooltipUtils` | CE 物品 tooltip 辅助 |
@@ -24,6 +25,7 @@ behavior、pack section 或物品自定义数据互操作的附属需要它；�
 | `api.block.CraftEngineBlockAccess` | `api.compat.ce.CraftEngineBlockAccess` |
 | `api.registry.ContentRegistration` | `api.compat.ce.ContentRegistration` |
 | `api.item.SlotPlaceholder` | `api.compat.ce.SlotPlaceholder` |
+| `api.util.CeItemInterop` | `api.compat.ce.CeItemInterop` |
 | `api.util.TooltipUtils` | `api.compat.ce.TooltipUtils` |
 
 新代码直接 import compat 类。附属编译 classpath 必须有 CraftEngine；这是高级兼容面，不是 CE 中立契约。
