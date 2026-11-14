@@ -12,6 +12,7 @@ behavior、pack section 或物品自定义数据互操作的附属需要它；�
 | --- | --- |
 | `CraftEngineBlockAccess` | 方块 state/controller/world 辅助 |
 | `AddonPackSections` | 认领附属自己的 CE YAML 根 section |
+| `KnifeMineableBlocks` | 使用 CE `Key` 的小刀可挖掘查询 |
 | `CeItemInterop` | CraftEngine `Item` ↔ Bukkit `ItemStack` 转换 |
 | `ContentRegistration` | block/item behavior、function、condition、loot-function 注册 |
 | `SlotPlaceholder` | CE 自定义数据里的隐藏容器槽标记 |
@@ -28,6 +29,7 @@ behavior、pack section 或物品自定义数据互操作的附属需要它；�
 | `api.item.SlotPlaceholder` | `api.compat.ce.SlotPlaceholder` |
 | `api.util.CeItemInterop` | `api.compat.ce.CeItemInterop` |
 | `api.pack.AddonPackSections` | `api.compat.ce.AddonPackSections` |
+| `api.tag.KnifeMineableBlocks` (`Key` overload) | `api.compat.ce.KnifeMineableBlocks` |
 | `api.util.TooltipUtils` | `api.compat.ce.TooltipUtils` |
 
 新代码直接 import compat 类。附属编译 classpath 必须有 CraftEngine；这是高级兼容面，不是 CE 中立契约。
