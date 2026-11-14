@@ -11,6 +11,7 @@ custom-data interop need it; ordinary recipe/event/item work should use the neut
 | Type | Purpose |
 | --- | --- |
 | `CraftEngineBlockAccess` | block state/controller/world helpers |
+| `AddonPackSections` | claim addon-owned CE YAML root sections |
 | `CeItemInterop` | CraftEngine `Item` ↔ Bukkit `ItemStack` conversion |
 | `ContentRegistration` | block/item behaviour, function, condition and loot-function registration |
 | `SlotPlaceholder` | invisible container-slot marker in CE custom data |
@@ -26,6 +27,7 @@ The old classes are still present as deprecated delegates so existing addons kee
 | `api.registry.ContentRegistration` | `api.compat.ce.ContentRegistration` |
 | `api.item.SlotPlaceholder` | `api.compat.ce.SlotPlaceholder` |
 | `api.util.CeItemInterop` | `api.compat.ce.CeItemInterop` |
+| `api.pack.AddonPackSections` | `api.compat.ce.AddonPackSections` |
 | `api.util.TooltipUtils` | `api.compat.ce.TooltipUtils` |
 
 New code should import the compat classes directly. CraftEngine must be on the addon compile
