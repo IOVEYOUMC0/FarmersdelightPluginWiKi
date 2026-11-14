@@ -2,9 +2,9 @@
 [简体中文](../zh-cn/content-registration.md)
 # Content registration
 
-Package: `com.huidu.farmersdelight.api.registry`
+Package: `com.huidu.farmersdelight.api.compat.ce`
 
-`ContentRegistration` lets your plugin register its own CraftEngine **content types** — block behaviors, item
+`api.compat.ce.ContentRegistration` lets your plugin register its own CraftEngine **content types** — block behaviors, item
 behaviors, common functions, common conditions and loot functions — under your own namespace, so your
 CraftEngine pack can name them from YAML the same way FarmersDelight's own pack does.
 
@@ -12,7 +12,7 @@ Types covered here:
 
 | Type | Kind | `@ApiStatus` |
 | --- | --- | --- |
-| `ContentRegistration` | static facade, private constructor | `@NonExtendable` |
+| `api.compat.ce.ContentRegistration` | static facade, private constructor | `@NonExtendable` |
 | `ContentRegistration.Kind` | enum, 5 constants | — |
 
 The class has no `@ApiStatus.Experimental`: the five registration methods, `isRegistered`, `registeredIds` and
@@ -107,7 +107,7 @@ so the bookkeeping and its validation can be tested without a running CraftEngin
 them, and addons must not either.
 
 Like every other api class, call these methods **from inside a method body** — your `onEnable`, a listener, a
-command handler. Do not reference `ContentRegistration` from an addon field initializer, a static block or a
+command handler. Do not reference `api.compat.ce.ContentRegistration` from an addon field initializer, a static block or a
 `static final` constant: that makes the class load during your addon's class initialization, and an addon runs
 under its own class loader, where a failure there (`NoClassDefFoundError`) aborts the initializer and silently
 leaves whatever you were wiring disabled.
@@ -122,7 +122,7 @@ inside a method body you only reach after checking that the class is there.
 ## Example
 
 ```java
-import com.huidu.farmersdelight.api.registry.ContentRegistration;
+import com.huidu.farmersdelight.api.compat.ce.ContentRegistration;
 import net.momirealms.craftengine.core.util.Key;
 
 // inside onEnable(), i.e. inside a method body

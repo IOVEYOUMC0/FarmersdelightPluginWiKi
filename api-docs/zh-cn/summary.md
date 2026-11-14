@@ -31,11 +31,13 @@ icon: grid-4
 
 1. [方块与工作站](blocks-and-stations.md)
 2. [编写附属工作站](station-kit.md)
-2. [标签与可被小刀挖掘的方块](tags.md)
-3. [物品](items.md)
-4. [食物效果](food-effects.md)
-5. [小刀掉落](knife-drops.md)
-6. [进度](advancements.md)
+3. [内容 id 与中立内容查询](content-ids.md)
+4. [可注册规则：工作站、作物与配方条件](rules.md)
+5. [标签与可被小刀挖掘的方块](tags.md)
+6. [物品](items.md)
+7. [食物效果](food-effects.md)
+8. [小刀掉落](knife-drops.md)
+9. [进度](advancements.md)
 
 ## 玩家
 
@@ -48,6 +50,7 @@ icon: grid-4
 2. [配置更新](config-updates.md)
 3. [版本兼容工具](compat-utilities.md)
 4. [内容注册](content-registration.md)
-5. [旧 id 迁移](legacy-id-migration.md)
+5. [CraftEngine 兼容层（`api.compat.ce`）](craftengine-compat.md)
+6. [旧 id 迁移](legacy-id-migration.md)
 6. [容器 GUI](container-gui.md)
 7. [调试工具](debug-tools.md)

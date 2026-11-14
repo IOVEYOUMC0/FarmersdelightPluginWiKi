@@ -18,7 +18,7 @@ icon: box-isometric
 | `CuttingBoardSnapshot`   | record    | `@Experimental`                  |
 | `SkilletSnapshot`        | record    | `@Experimental`                  |
 | `StoveSnapshot`          | record    | `@Experimental`                  |
-| `CraftEngineBlockAccess` | 静态门面，私有构造 | —                                |
+| `api.compat.ce.CraftEngineBlockAccess` | 静态门面，私有构造 | —                                |
 
 {% hint style="info" %}
 `@ApiStatus.Experimental` 表示签名在 FarmersDelight 版本之间仍可能变动：锁定你编译时的版本，升级时重新核对。 `FarmersDelightBlocks` 上的 `@ApiStatus.NonExtendable` 有双重保障 —— 类本身是 `final` 且构造私有。

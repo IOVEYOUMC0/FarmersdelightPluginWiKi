@@ -6,18 +6,18 @@ icon: blocks
 
 # 内容注册
 
-包：`com.huidu.farmersdelight.api.registry`
+包：`com.huidu.farmersdelight.api.compat.ce`
 
-`ContentRegistration` 让附属插件用自己的命名空间注册 CraftEngine 的**内容类型** —— 方块行为、物品行为、通用 function、通用 condition 与战利品 function —— 这样它自己的 CraftEngine 包就能像 FarmersDelight 的包一样，在 YAML 里引用这些类型。
+`api.compat.ce.ContentRegistration` 让附属插件用自己的命名空间注册 CraftEngine 的**内容类型** —— 方块行为、物品行为、通用 function、通用 condition 与战利品 function —— 这样它自己的 CraftEngine 包就能像 FarmersDelight 的包一样，在 YAML 里引用这些类型。
 
 本页涉及的类型：
 
 | 类型                         | 形态        | `@ApiStatus`     |
 | -------------------------- | --------- | ---------------- |
-| `ContentRegistration`      | 静态门面，私有构造 | `@NonExtendable` |
+| `api.compat.ce.ContentRegistration`      | 静态门面，私有构造 | `@NonExtendable` |
 | `ContentRegistration.Kind` | 枚举，5 个常量  | —                |
 
-这个类没有 `@ApiStatus.Experimental`：五个注册方法、`isRegistered`、`registeredIds` 与 `unregister` 是已发布的接口面，其余成员全部是 `@ApiStatus.Internal`（见最后几节）。
+compat 门面标了 `@ApiStatus.Experimental`；五个注册方法、`isRegistered`、`registeredIds` 与 `unregister` 是已发布的接口面，底层旧类的其余成员仍为 `@ApiStatus.Internal`。
 
 ## 能注册什么
 
@@ -76,7 +76,7 @@ FarmersDelight 自己的注册 pass 会按 kind 调用 `ContentRegistration.appl
 
 `Bridge`、`apply(Kind)`、`installBridge(Bridge)` 与 `resetForTests()` 都是 `@ApiStatus.Internal`。它们存在的意义是让这套记账与校验能在没有运行 CraftEngine 的情况下被测试；生产代码从不调用它们，附属也不应调用。
 
-和其它 api 类一样，请**在方法体内**调用这些方法 —— `onEnable`、监听器、命令处理器。不要在附属的字段初始化、静态块或 `static final` 常量里引用 `ContentRegistration`：那会让这个类在附属的类初始化期被加载，而附属跑在自己的类加载器下，一旦那里失败（`NoClassDefFoundError`），初始化会被中止，你正在装配的东西会被静默禁用。
+和其它 api 类一样，请**在方法体内**调用这些方法 —— `onEnable`、监听器、命令处理器。不要在附属的字段初始化、静态块或 `static final` 常量里引用 `api.compat.ce.ContentRegistration`：那会让这个类在附属的类初始化期被加载，而附属跑在自己的类加载器下，一旦那里失败（`NoClassDefFoundError`），初始化会被中止，你正在装配的东西会被静默禁用。
 
 ## 可用性
 
@@ -85,7 +85,7 @@ FarmersDelight 自己的注册 pass 会按 kind 调用 `ContentRegistration.appl
 ## 示例
 
 ```java
-import com.huidu.farmersdelight.api.registry.ContentRegistration;
+import com.huidu.farmersdelight.api.compat.ce.ContentRegistration;
 import net.momirealms.craftengine.core.util.Key;
 
 // 在 onEnable() 内，也就是方法体内

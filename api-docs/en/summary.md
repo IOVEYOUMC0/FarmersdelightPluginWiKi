@@ -27,6 +27,8 @@
 
 * [Blocks and stations](blocks-and-stations.md)
 * [Building an addon station](station-kit.md)
+* [Content ids and neutral content queries](content-ids.md)
+* [Registerable rules: stations, crops and recipe conditions](rules.md)
 * [Tags and knife-mineable blocks](tags.md)
 * [Items](items.md)
 * [Food effects](food-effects.md)
@@ -44,6 +46,7 @@
 * [Config updates](config-updates.md)
 * [Version compatibility helpers](compat-utilities.md)
 * [Content registration](content-registration.md)
+* [CraftEngine compatibility (`api.compat.ce`)](craftengine-compat.md)
 * [Legacy id migration](legacy-id-migration.md)
 * [Container GUI](container-gui.md)
 * [Debug tools](debug-tools.md)

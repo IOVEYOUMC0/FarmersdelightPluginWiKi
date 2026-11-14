@@ -18,7 +18,7 @@ Types covered here:
 | `CuttingBoardSnapshot` | record | `@Experimental` |
 | `SkilletSnapshot` | record | `@Experimental` |
 | `StoveSnapshot` | record | `@Experimental` |
-| `CraftEngineBlockAccess` | static facade, private constructor | — |
+| `api.compat.ce.CraftEngineBlockAccess` | static facade, private constructor | — |
 
 `@ApiStatus.Experimental` means the signatures may still change between FarmersDelight releases — pin
 the version you compile against and re-check on upgrade. `@ApiStatus.NonExtendable` on

@@ -1,0 +1,61 @@
+
+[简体中文](../zh-cn/craftengine-compat.md)
+# CraftEngine compatibility (`api.compat.ce`)
+
+Package: `com.huidu.farmersdelight.api.compat.ce`
+
+This package is deliberately **not** CraftEngine-neutral. It exposes CraftEngine types and follows
+the deployed CraftEngine version. Only addons that implement CE behaviours, pack sections or item
+custom-data interop need it; ordinary recipe/event/item work should use the neutral API.
+
+| Type | Purpose |
+| --- | --- |
+| `CraftEngineBlockAccess` | block state/controller/world helpers |
+| `ContentRegistration` | block/item behaviour, function, condition and loot-function registration |
+| `SlotPlaceholder` | invisible container-slot marker in CE custom data |
+| `TooltipUtils` | CE-item tooltip helpers |
+
+## Migrating from the old locations
+
+The old classes are still present as deprecated delegates so existing addons keep compiling:
+
+| Deprecated | Use |
+| --- | --- |
+| `api.block.CraftEngineBlockAccess` | `api.compat.ce.CraftEngineBlockAccess` |
+| `api.registry.ContentRegistration` | `api.compat.ce.ContentRegistration` |
+| `api.item.SlotPlaceholder` | `api.compat.ce.SlotPlaceholder` |
+| `api.util.TooltipUtils` | `api.compat.ce.TooltipUtils` |
+
+New code should import the compat classes directly. CraftEngine must be on the addon compile
+classpath; this is an advanced compatibility surface, not part of the CE-neutral contract.
+
+## Block access
+
+```java
+import com.huidu.farmersdelight.api.compat.ce.CraftEngineBlockAccess;
+
+var world = CraftEngineBlockAccess.getCEWorld(player.getWorld());
+var controller = CraftEngineBlockAccess.blockEntityController(location.getWorld(),
+        location.getBlockX(), location.getBlockY(), location.getBlockZ());
+if (controller != null) {
+    CraftEngineBlockAccess.markDirty(controller.blockEntity());
+}
+```
+
+Callers must own the block's region before reading live state or controllers.
+
+## Behaviour/factory registration
+
+```java
+import com.huidu.farmersdelight.api.compat.ce.ContentRegistration;
+import net.momirealms.craftengine.core.util.Key;
+
+Key id = Key.of("myaddon:custom_keg");
+if (!ContentRegistration.isRegistered(id)) {
+    ContentRegistration.registerBlockBehavior(id, MyKegBehavior.FACTORY);
+}
+```
+
+Registration during `onLoad` is preferred because CraftEngine parses its pack during its own
+`onEnable`. Late registration is visible but requires CraftEngine to reread content; unregistering
+does not remove the type from CraftEngine until restart, so use a new id to replace it.
