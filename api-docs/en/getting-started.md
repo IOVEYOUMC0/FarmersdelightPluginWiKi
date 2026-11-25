@@ -350,41 +350,48 @@ Both FDAddonTemplate and BrewinAndChewin install it (ExpandedDelight does not). 
 Read-only verbs such as `info` and `list` pass through. The sender gets a message telling them to `/stop` and
 restart instead. Vanilla `/reload` is not covered — that is the previous guard's job.
 
-### 3. `RequiredPluginWatchdogListener` — cascade a runtime disable
+### 3. `RequiredPluginWatchdog` — cascade a runtime disable
 
 FarmersDelight itself installs a `CraftEngineWatchdogListener`: if CraftEngine is disabled while the server
 keeps running, FarmersDelight disables itself rather than throwing from every CraftEngine-bound task. Your
-addon should do the same one level down. BrewinAndChewin's version, in full:
+addon should do the same one level down, and the shared implementation already does it — do not write your own
+copy:
 
 ```java
-public final class RequiredPluginWatchdogListener implements Listener {
-
-    private static final Set<String> REQUIRED = Set.of("FarmersDelight", "CraftEngine");
-
-    private final BrewinChewinPlugin plugin;
-
-    public RequiredPluginWatchdogListener(BrewinChewinPlugin plugin) {
-        this.plugin = plugin;
-    }
-
-    @EventHandler(priority = EventPriority.MONITOR)
-    public void onPluginDisable(PluginDisableEvent event) {
-        if (!REQUIRED.contains(event.getPlugin().getName())) {
-            return;
-        }
-        if (plugin.getServer().isStopping() || !plugin.isEnabled()) {
-            return; // normal shutdown, or we are already going down
-        }
-        plugin.getLogger().severe(event.getPlugin().getName() + " was disabled while the server is running.");
-        plugin.getLogger().severe("Restart the server (/stop) to bring both back up.");
-        plugin.getServer().getPluginManager().disablePlugin(plugin);
-    }
-}
+getServer().getPluginManager().registerEvents(new RequiredPluginWatchdog(this), this);
 ```
 
-The two early returns matter: without them the listener would fire during every normal server stop, where all
-plugins are shutting down anyway. `MONITOR` priority is used because the listener only observes and reacts —
-it never modifies the event.
+The no-argument-varargs constructor watches `FarmersDelight` and `CraftEngine`, the two hard dependencies of
+every family addon. Pass names explicitly when you depend on something else:
+
+```java
+new RequiredPluginWatchdog(this, "FarmersDelight", "CraftEngine", "YourOtherDependency");
+```
+
+The dependency's name is matched exactly against the runtime plugin name. The watchdog ignores two cases on
+purpose: a normal server stop (`isStopping()`), and an addon that is already being disabled. Without those
+guards it would fire during every shutdown, where all plugins are going down anyway. It observes and reacts at
+`MONITOR` priority and never modifies the event.
+
+### 4. Bootstrap your config with `AddonConfigBootstrap`
+
+Merging the bundled `config.yml` into an operator's existing file is the other piece every addon repeats. The
+shared helper wraps it, so you supply only the policy:
+
+```java
+private final AddonConfigBootstrap config = new AddonConfigBootstrap(this);
+
+// After saveDefaultConfig(), before reading any config value.
+config.updateMainConfig(CONFIG_POLICY);
+
+// An editable YAML resource: installs the bundled copy when absent, returns null when unreadable.
+YamlConfiguration coaster = config.loadYamlResource("coaster.yml");
+```
+
+`updateMainConfig` returns false when the merge failed, so the addon can keep its current file. The console
+lines come from the family's shared notices, which means your addon reads like every other one. The policy
+itself is still yours: renames, retirements and registry sections are declared where you build it, and a custom
+migration (such as moving a section into its own file) stays in your class.
 
 ### Ordering note for state you persist
 

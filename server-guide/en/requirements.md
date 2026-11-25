@@ -28,14 +28,15 @@ that a Minecraft 26.x server requires **Java 25** under Paper and rejects Java 2
 
 FarmersDelight is a **CraftEngine port**. Every block, item, recipe and model it ships is defined as
 CraftEngine content. CraftEngine is listed under `dependencies.server` in the plugin's `paper-plugin.yml`,
-with `required: true`, `load: AFTER` and `join-classpath: true` (FarmersDelight resolves CraftEngine's classes
+with `required: true`, `load: BEFORE` and `join-classpath: true` (FarmersDelight resolves CraftEngine's classes
 itself), which means:
 
 - CraftEngine **must** be installed, or FarmersDelight will not enable at all;
 - the server loads CraftEngine **before** FarmersDelight automatically — you do not configure load order
   yourself;
-- on startup FarmersDelight waits for CraftEngine to finish parsing its items and blocks before it registers
-  recipes and content.
+- FarmersDelight registers its block and item behaviours during its own load phase, which runs after
+  CraftEngine has loaded and before CraftEngine parses its packs in its enable phase, so the content resolves
+  without a manual reload.
 
 Install a CraftEngine build compatible with your server. FarmersDelight compiles against the official Maven **CraftEngine 26.9.1** API.
 

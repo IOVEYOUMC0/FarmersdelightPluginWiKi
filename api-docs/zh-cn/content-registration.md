@@ -54,11 +54,23 @@ id 必须**带命名空间** —— `myplugin:my_type`，而不是裸 `my_type`�
 public static boolean isRegistered(Key id);      // 该 id 在任意 kind 下是否已注册
 public static Set<Key> registeredIds();          // 全部 id，去重、不可修改
 public static boolean unregister(Key id);        // 返回是否真的移除了东西
+public static int unregisterAll(Plugin owner);   // 该插件注册过的全部条目
+public static int unregisterAll(String namespace);
 ```
 
 `unregister` 也接受 `null` 并返回 `false`。它有一条来自 CraftEngine 而非 FarmersDelight 的硬限制：
 
 **CraftEngine 没有注销已注册类型的 API。** `unregister` 只是让这个门面不再重放该条目并把它忘掉，但类型本身会在 CraftEngine 里保留到本次 JVM 运行结束。已经在用该 id 的内容继续可用；而只要 CraftEngine 还持有这个类型（本次运行内一直如此），这个 id 就**不能再注册** —— 替换用的 factory 永远不会被查询，之后再注册同一 id 会抛 `IllegalStateException`，消息为「unregistered earlier」那一类。需要换实现时请用**新的 id**，不要撤销后重注册。
+
+## 带 owner 注册
+
+注册有两种形式：不带 owner 的，和带 `Plugin` 的。请用带 owner 的重载，这样 `unregisterAll(owner)` 才能一次性撤掉全部条目。
+
+```java
+ContentRegistration.registerBlockBehavior(this, MY_BLOCK_BEHAVIOR, MyBehavior.FACTORY);
+```
+
+在 `onDisable` 里调用 `unregisterAll(this)`。这些条目存在 FarmersDelight 的类加载器里，附属禁用后若留着它们，自己的类加载器就无法回收，之后 FarmersDelight 重载还会重放一个已关闭加载器的 factory。namespace 形式用于没有 `Plugin` 实例的 bootstrap 或 loader 代码，撤掉该命名空间下的全部 kind。
 
 ## 晚注册
 

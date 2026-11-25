@@ -310,37 +310,37 @@ FDAddonTemplate 和 BrewinAndChewin 都装了它（ExpandedDelight 没装）。�
 
 `info`、`list` 这类只读动作会被放行。命令发起者会收到一条提示，告诉他改用 `/stop` 重启。原版 `/reload` 不在覆盖范围内——那是上一道守卫的活。
 
-### 3. `RequiredPluginWatchdogListener`：让运行时禁用逐级传导
+### 3. `RequiredPluginWatchdog`：让运行时禁用逐级传导
 
-FarmersDelight 自己装了 `CraftEngineWatchdogListener`：服务器还在跑的时候 CraftEngine 被禁用，它就把自己 也关掉，而不是让每一个绑在 CraftEngine 上的任务狂抛异常。你的附属应该在下一层做同样的事。这是 BrewinAndChewin 的完整实现：
+FarmersDelight 自己装了 `CraftEngineWatchdogListener`：服务器还在跑的时候 CraftEngine 被禁用，它就把自己也关掉，而不是让每一个绑在 CraftEngine 上的任务狂抛异常。你的附属应该在下一层做同样的事，实现已经共享，不要自己再写一份：
 
 ```java
-public final class RequiredPluginWatchdogListener implements Listener {
-
-    private static final Set<String> REQUIRED = Set.of("FarmersDelight", "CraftEngine");
-
-    private final BrewinChewinPlugin plugin;
-
-    public RequiredPluginWatchdogListener(BrewinChewinPlugin plugin) {
-        this.plugin = plugin;
-    }
-
-    @EventHandler(priority = EventPriority.MONITOR)
-    public void onPluginDisable(PluginDisableEvent event) {
-        if (!REQUIRED.contains(event.getPlugin().getName())) {
-            return;
-        }
-        if (plugin.getServer().isStopping() || !plugin.isEnabled()) {
-            return; // normal shutdown, or we are already going down
-        }
-        plugin.getLogger().severe(event.getPlugin().getName() + " was disabled while the server is running.");
-        plugin.getLogger().severe("Restart the server (/stop) to bring both back up.");
-        plugin.getServer().getPluginManager().disablePlugin(plugin);
-    }
-}
+getServer().getPluginManager().registerEvents(new RequiredPluginWatchdog(this), this);
 ```
 
-那两个提前 return 很关键：没有它们，正常关服时这个监听器就会误触发，而那时候所有插件本来就在关。用 `MONITOR` 优先级是因为它只观察和响应，从不修改事件。
+无参构造监听 `FarmersDelight` 和 `CraftEngine`——家族里每个附属的两个硬依赖。依赖别的插件时显式传名字：
+
+```java
+new RequiredPluginWatchdog(this, "FarmersDelight", "CraftEngine", "YourOtherDependency");
+```
+
+依赖名与运行时插件名精确匹配。它有意忽略两种情况：正常关服（`isStopping()`），以及自身已经在禁用中。没有这两个判断，正常关服时它会误触发，而那时候所有插件本来就在关。它用 `MONITOR` 优先级，只观察和响应，从不修改事件。
+
+### 4. 用 `AddonConfigBootstrap` 引导配置
+
+把随包 `config.yml` 合并进服主已有文件，是每个附属都要重复的另一半。共享 helper 已经包好这层，你只需要提供策略：
+
+```java
+private final AddonConfigBootstrap config = new AddonConfigBootstrap(this);
+
+// 在 saveDefaultConfig() 之后、读取任何配置值之前。
+config.updateMainConfig(CONFIG_POLICY);
+
+// 可编辑的 YAML 资源：缺失时安装随包副本，读不出来时返回 null。
+YamlConfiguration coaster = config.loadYamlResource("coaster.yml");
+```
+
+`updateMainConfig` 在合并失败时返回 false，附属据此保留当前文件。控制台文案来自家族共享的 notices，所以你的附属读起来和别的插件一致。策略本身仍然归你：重命名、废弃项、注册表段都在构造策略的地方声明，自定义迁移（比如把某个段搬进独立文件）留在你自己的类里。
 
 ### 关于持久化状态的顺序问题
 

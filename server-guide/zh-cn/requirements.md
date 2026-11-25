@@ -27,12 +27,12 @@ Java 21 是插件本身的硬要求——jar 编译到 Java 21 字节码级别�
 ## CraftEngine 是硬依赖
 
 FarmersDelight 是一个 **CraftEngine 移植**。它提供的每个方块、物品、配方、模型都是以 CraftEngine 内容形式定义的。
-`paper-plugin.yml` 的 `dependencies.server` 里列了 CraftEngine（`required: true`、`load: AFTER`、
+`paper-plugin.yml` 的 `dependencies.server` 里列了 CraftEngine（`required: true`、`load: BEFORE`、
 `join-classpath: true`，即本插件直接解析它的类），这意味着：
 
 - 必须安装 CraftEngine，否则 FarmersDelight 根本不会启用；
 - 服务端会**自动**在 FarmersDelight 之前加载 CraftEngine——加载顺序不需要你操心；
-- 启动时 FarmersDelight 会等 CraftEngine 把物品和方块解析完，再去注册配方和内容。
+- FarmersDelight 在自己的加载阶段注册方块与物品行为，那个阶段在 CraftEngine 加载完之后、CraftEngine 于启用阶段解析数据包之前，所以内容能直接解析，不需要手动重载。
 
 选择与你服务端匹配的 CraftEngine 构建。FarmersDelight 默认使用官方 Maven 的 **CraftEngine 26.9.1** API 编译。
 

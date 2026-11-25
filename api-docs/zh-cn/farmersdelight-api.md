@@ -49,9 +49,9 @@ FarmersDelight 的插件版本号跟的是**内容**。**api 版本**跟的是�
 
 返回当前运行构建的 api 接口修订号。文档化的递增策略是：单调递增；每一个**新增**面向附属接口（新的 api 类、方法、事件或 feature id）的版本 `+1`；从不回退，从不复用，纯内部重构不递增。这套方案下根本不做删除和 不兼容改动，所以按修订号 N 编译的附属，在任何大于 N 的修订上都能继续编译和链接。
 
-当前值是 **5**。修订 5 随 FarmersDelight **1.0.4** 发布：补齐了 feature id `tags`、`container-gui`、`recipe-editor`、`config-helpers`、`text` 与 `advancements`，新增 `meal-consumed-event` 与 `station-events`，新增 `isOwnedByCurrentRegion(Entity)` / `isOwnedByCurrentRegion(Location)` 判定，以及 `packed-storage`、`warning-throttle`、`key-locks` 三个 api 区域。修订 4 增加了异步保存契约（`api.recipe.AsyncRecipeEditor`）。修订 3 新增了 `api.visual.DisplayGroup`（分组持有封包展示实体并自动声明存活）与 `api.block.HeatSources`（按插件记录热源声明并在重载后自动重放）。修订 1 是第一个暴露 `apiVersion()` 本身的版本。比它更老的构建上这个方法不存在，调用会抛 `NoSuchMethodError`——捕获它并当作修订 0 处理：
+当前值是 **4**。修订 4 由 FarmersDelight **1.0.2–1.0.4** 共用：1.0.2 增加了异步保存契约（`api.recipe.AsyncRecipeEditor`）；未发布的 1.0.4 开发树继续在修订 4 下追加接口面——feature id `tags`、`container-gui`、`recipe-editor`、`config-helpers`、`text` 与 `advancements`，`meal-consumed-event` 与 `station-events`，`isOwnedByCurrentRegion(Entity)` / `isOwnedByCurrentRegion(Location)` 判定，以及 `packed-storage`、`warning-throttle`、`key-locks`、`neutral-content`、`rule-registry`、`compat-ce` 六个 api 区域。修订 3 新增了 `api.visual.DisplayGroup`（分组持有封包展示实体并自动声明存活）与 `api.block.HeatSources`（按插件记录热源声明并在重载后自动重放）。修订 1 是第一个暴露 `apiVersion()` 本身的版本。比它更老的构建上这个方法不存在，调用会抛 `NoSuchMethodError`——捕获它并当作修订 0 处理：
 
-已发布的修订序列：1.0.0 与 1.0.1 都是 **2**，1.0.2 与 1.0.3 都是 **4**，1.0.4 是 **5**。1.0.1 和 1.0.3 有 API 增补但漏升修订号，因此不要从序列空档推断缺失的修订；只有这里列出的修订真正发布过。
+已发布的修订序列：1.0.0 与 1.0.1 都是 **2**；1.0.2、1.0.3 与未发布的 1.0.4 开发树都是 **4**。1.0.1、1.0.3 与 1.0.4 开发树有 API 增补但未升修订号，因此不要从序列空档推断缺失的修订；只有这里列出的修订真正发布过。
 
 ```java
 int version;
@@ -109,7 +109,7 @@ if (version >= 1) {
 | `compat-ce`                  | CraftEngine 固定的高级访问层（`api.compat.ce`）；不属于中立契约                    |
 
 `neutral-content`、`rule-registry`、`compat-ce` 三个 id 已存在于未发布的 1.0.4 开发树中；
-`apiVersion()` 目前仍为 **5**，在真正发布这些增补前不做单独的修订号变更。
+按业主 2026-11-15 决定，`apiVersion()` 保持 **4**，这些增补用 feature id 跟踪，不单独升修订号。
 
 **单构建**：游戏内配方编辑器、配方关联跳转、手持煎锅烹饪都在同一份源码里。这三项功能仍受运维开关控制
 （`config.yml: recipe-editor.enabled`、`recipe-navigation.jumps`、`skillet.handheld`）。

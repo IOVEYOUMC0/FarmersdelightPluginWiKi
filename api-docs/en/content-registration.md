@@ -64,6 +64,8 @@ registered through this class, deduplicated across kinds and in unspecified orde
 public static boolean isRegistered(Key id);      // any kind under this id
 public static Set<Key> registeredIds();          // every id, deduplicated, unmodifiable
 public static boolean unregister(Key id);        // returns whether anything was removed
+public static int unregisterAll(Plugin owner);   // everything this plugin registered
+public static int unregisterAll(String namespace);
 ```
 
 `unregister` also takes a `null` id and returns `false` for it. It has a hard limit that comes from
@@ -75,6 +77,20 @@ that already uses the id keeps working, and — as long as CraftEngine still hol
 the remainder of the run — the id **cannot be registered again**: a replacement factory would never be
 consulted, so a later registration of the same id throws `IllegalStateException` with the "unregistered
 earlier" reason. Use a **new id** instead of withdrawing and re-registering.
+
+## Registering with an owner
+
+Both registration forms exist: one without an owner and one that takes your plugin. Use the owner overload so
+`unregisterAll(owner)` can withdraw everything at once.
+
+```java
+ContentRegistration.registerBlockBehavior(this, MY_BLOCK_BEHAVIOR, MyBehavior.FACTORY);
+```
+
+Call `unregisterAll(this)` from `onDisable`. The entries live in FarmersDelight's class loader, so an addon
+that leaves them behind keeps its own class loader reachable after it was disabled, and a later FarmersDelight
+reload would replay factories from a closed loader. The namespace form exists for bootstrap or loader code that
+has no `Plugin` instance; it withdraws every kind under that namespace.
 
 ## Registering late
 

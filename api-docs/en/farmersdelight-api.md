@@ -78,10 +78,10 @@ decremented, never reused, and never bumped for internal refactors. Removals and
 made under this scheme at all, so an addon compiled against revision N keeps compiling and linking against
 every revision greater than N.
 
-The current value is **5**. Revision 5 is the revision that ships with FarmersDelight **1.0.4**: it gained the feature ids `tags`, `container-gui`, `recipe-editor`, `config-helpers`, `text` and `advancements`, the `meal-consumed-event` and `station-events` ids, the `isOwnedByCurrentRegion(Entity)` / `isOwnedByCurrentRegion(Location)` predicates, and the `packed-storage`, `warning-throttle` and `key-locks` api areas. Revision 4 added the async editor contract (`api.recipe.AsyncRecipeEditor`). Revision 3 added `api.visual.DisplayGroup` (a group that holds packet displays and declares them live for the cleanup sweep) and `api.block.HeatSources` (per-plugin heat-source declarations, replayed after a reload). Revision 1 was the first to expose `apiVersion()` itself. On a build older than that the
+The current value is **4**. Revision 4 is shared by FarmersDelight **1.0.2–1.0.4**: it added the async editor contract (`api.recipe.AsyncRecipeEditor`), and the unreleased 1.0.4 development tree keeps its additive surfaces under revision 4 — the feature ids `tags`, `container-gui`, `recipe-editor`, `config-helpers`, `text` and `advancements`, the `meal-consumed-event` and `station-events` ids, the `isOwnedByCurrentRegion(Entity)` / `isOwnedByCurrentRegion(Location)` predicates, and the `packed-storage`, `warning-throttle`, `key-locks`, `neutral-content`, `rule-registry` and `compat-ce` api areas. Revision 3 added `api.visual.DisplayGroup` (a group that holds packet displays and declares them live for the cleanup sweep) and `api.block.HeatSources` (per-plugin heat-source declarations, replayed after a reload). Revision 1 was the first to expose `apiVersion()` itself. On a build older than that the
 method does not exist, so the call throws `NoSuchMethodError` — catch it and treat it as revision 0:
 
-Published revision history: 1.0.0 and 1.0.1 both returned **2**, 1.0.2 and 1.0.3 both returned **4**, and 1.0.4 returns **5**. Additions landed without a bump in 1.0.1 and 1.0.3, so do not infer a missing revision from a gap in that sequence; only the revisions listed here were ever published.
+Published revision history: 1.0.0 and 1.0.1 both returned **2**; 1.0.2, 1.0.3 and the unreleased 1.0.4 tree return **4**. Additions landed without a bump in 1.0.1, 1.0.3 and the 1.0.4 development tree, so do not infer a missing revision from a gap in that sequence; only the revisions listed here were ever published.
 
 ```java
 int version;
@@ -142,8 +142,8 @@ The complete set answered by the current build:
 | `compat-ce` | CraftEngine-pinned advanced access (`api.compat.ce`); not part of the neutral contract |
 
 The `neutral-content`, `rule-registry` and `compat-ce` ids are present in the unreleased 1.0.4
-development tree. `apiVersion()` remains **5** for now; no separate API revision bump is planned
-until a release actually ships these additions.
+development tree. `apiVersion()` remains **4** by the owner's 2026-11-15 decision; those additions are
+tracked by feature ids instead of a revision bump.
 
 **Single build.** The recipe editor, the recipe-to-recipe jumps and handheld skillet cooking are all part of
 the same source tree. Each of the three still obeys its operator switch (`config.yml: recipe-editor.enabled`,
