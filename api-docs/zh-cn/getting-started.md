@@ -41,9 +41,9 @@ compileOnly("com.huidu.farmersdelight:farmersdelight-plugin:1.0.4")
 
 这个坐标有两条解析通道，两条通道用的是同一个版本号，也就是你的附属对应的 FarmersDelight 版本——这里是 `1.0.4`。
 
-### 本地 composite build
+### 工作区 composite build
 
-当本地存在 FarmersDelight 检出（通常是同级的 `../FarmersDelight` 目录）时，构建会把它作为
+当工作区存在 FarmersDelight 仓库检出（通常是同级的 `../FarmersDelight` 目录）时，构建会把它作为
 [composite build](https://docs.gradle.org/current/userguide/composite_builds.html) 包含进来，该坐标会被替换成
 那个检出的 `:apiJar` 产物。开发时应当走这条通道：离线可用，api 一改立刻生效，不需要发布任何东西。
 
@@ -80,7 +80,7 @@ sourceControl {
 
 ### 两条通道写在同一个脚本里
 
-常见的附属 `settings.gradle.kts` 会同时声明两条通道，并在本地有检出时优先用检出：
+常见的附属 `settings.gradle.kts` 会同时声明两条通道，并在检出存在时优先用检出：
 
 ```kotlin
 val farmersDelightApiVersion = "1.0.4"

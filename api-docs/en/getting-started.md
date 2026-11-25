@@ -45,7 +45,7 @@ the api jar into your addon would give you a second, dead copy of those classes.
 The coordinate resolves through one of two channels. The version is the same in both, pinned to the
 FarmersDelight release your addon is written against — `1.0.4` here.
 
-### Local composite build
+### Workspace composite build
 
 When a FarmersDelight checkout is present — normally a sibling `../FarmersDelight` directory — the build
 includes it as a [composite build](https://docs.gradle.org/current/userguide/composite_builds.html), so the

@@ -108,7 +108,7 @@ Five hooks rewrite stacks as they come into view. No scheduling is needed on you
 | --- | --- | --- |
 | Player join | the player's inventory and ender chest | the player's thread |
 | Container open | the opened inventory, once per open (not once per click) | the region owning the block |
-| Our own container GUI | the mirror in the GUI's top inventory, at its load boundary | the viewing player's thread |
+| FarmersDelight's own container GUI | the mirror in the GUI's top inventory, at its load boundary | the viewing player's thread |
 | Item spawn | the stack that just dropped | the item entity's thread |
 | Startup sweep | block-entity inventories in already-loaded chunks | one dispatch per loaded chunk |
 
