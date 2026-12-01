@@ -121,6 +121,7 @@ The complete set answered by the current build:
 | `compat-util` | `com.huidu.farmersdelight.api.util` cross-version compatibility helpers |
 | `debug-tools` | Debug tool extension hooks for `/fd debugtools` |
 | `villager-trades` | Runtime villager / wandering-trader trade registration (`FarmersDelightVillagerTrades`) |
+| `villager-trades-options` | Two-ingredient trades and merchant flags through `TradeOptions` (`experienceReward`, `ignoreDiscounts`, `demand`) |
 | `durable-items` | Durability decoupled from the sword: the `farmersdelight:durable` item setting plus `FarmersDelightItems.damage(...)` |
 | `special-recipes` | Programmatic special-recipe registration (`registerSpecialRecipe` / `unregisterSpecialRecipe` / `specialRecipes`) with per-recipe display types |
 | `content-check` | CraftEngine content existence checks (`FarmersDelightContent`) |

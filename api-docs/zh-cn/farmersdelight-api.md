@@ -88,6 +88,7 @@ if (version >= 1) {
 | `compat-util`                 | `com.huidu.farmersdelight.api.util` 跨版本兼容辅助                                                                                            |
 | `debug-tools`                 | `/fd debugtools` 的调试工具扩展挂点                                                                                                             |
 | `villager-trades`             | 运行时村民 / 流浪商人交易注册（`FarmersDelightVillagerTrades`）                                                                                      |
+| `villager-trades-options`     | 双支付物交易与商人标记：通过 `TradeOptions` 配置 `experienceReward`、`ignoreDiscounts`、`demand`                                                   |
 | `durable-items`               | 耐久能力与剑解耦：`farmersdelight:durable` 物品设置 + `FarmersDelightItems.damage(...)`                                                            |
 | `special-recipes`             | 程序化特殊配方注册（`registerSpecialRecipe` / `unregisterSpecialRecipe` / `specialRecipes`），支持逐配方展示类型                                          |
 | `content-check`               | CraftEngine 内容存在性检查（`FarmersDelightContent`）                                                                                         |
