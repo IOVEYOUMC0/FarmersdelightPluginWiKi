@@ -177,13 +177,20 @@ public void onLoad() {
         BlockBehaviors.register(Key.of(NS + ":example_block"), ExampleBlockBehavior.FACTORY);
     }
     // Copy bundled CraftEngine resources into plugins/CraftEngine/resources/<namespace>/.
-    CraftEngineResources.release(this, NS);
+    if (getConfig().getBoolean("craftengine-resources.auto-completion", true)) {
+        CraftEngineResources.release(this, NS);
+    }
 }
 ```
 
 Custom block behaviors must be registered before `blocks.yml` is parsed, and your bundled CraftEngine
 resources must be on disk before CraftEngine scans them. Block-behavior registration is a CraftEngine call;
 resource release uses FarmersDelight's public API.
+
+The two-argument `release(plugin, namespace)` installs missing files in a new or existing namespace. The
+three-argument overload accepts `false` to skip an existing namespace while still installing a missing
+namespace. Some earlier builds skipped both when passed `false`. Gate the call as above when the addon
+setting disables automatic resource release entirely.
 
 ## onEnable
 

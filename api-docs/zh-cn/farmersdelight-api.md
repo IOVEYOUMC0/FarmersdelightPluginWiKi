@@ -78,7 +78,10 @@ if (version >= 1) {
 | `recipes`                     | 运行时配方注册，以及通用配方书 / 编辑器：`registerRecipeType`、`registerCookingPotRecipe`、`registerCuttingBoardRecipe`、`openRecipeBook`、`openRecipeEditor` |
 | `item-displays`               | 纯数据包物品展示：`createItemDisplay`、`updateItemDisplay`、`removeItemDisplay`                                                                   |
 | `scheduler`                   | Folia 安全的调度封装：`runAtLocation`、`runLaterAtLocation`、`runForEntity`、`runLaterForEntity`、`runLater`、`runRepeating`，以及 `isOwnedByCurrentRegion` 判定                |
+| `region-task-settlement`      | `tryRunLaterAtLocation` 在派发被拒绝或 FD 在任务执行前关闭时调用退役回调 |
+| `item-delivery-receipts`      | `ItemDelivery.tryGiveOrDrop` 报告玩家背包/溢出交付并在拒绝时还原部分背包写入；`ItemDelivery.tryDrop` 报告世界掉落实体是否有效 |
 | `buffs`                       | 自定义 buff 注册表与 buff boss 栏渲染通道                                                                                                          |
+| `buff-display-metadata`       | 每个 buff 的图标、优先级、时长/等级显示、分类和可见性元数据，可供 FD 显示后端与 HUD 占位符使用 |
 | `station-query`               | `com.huidu.farmersdelight.api.block`：工作站识别与只读快照                                                                                        |
 | `harvest-event`               | Java 侧采收处理的 `FarmersDelightHarvestEvent`                                                                                               |
 | `cook-start-event`            | 厨锅从空闲转入烹饪时的 `FarmersDelightCookStartEvent`                                                                                             |
@@ -139,7 +142,7 @@ if (FarmersDelightApi.get().hasFeature("knife-drop-rules")) {
 | 占位符 | 值 |
 | --- | --- |
 | `%farmersdelight_buff_count%` | 玩家身上激活的自定义 buff 数量 |
-| `%farmersdelight_buff_<命名空间>_<id>_<字段>%` | 单个 buff 的字段：`active`、`level`、`time`、`time_fmt`、`name`（见[自定义 buff](buffs.md)） |
+| `%farmersdelight_buff_<命名空间>_<id>_<字段>%` | 单个 buff 的字段：`active`、`level`、`time`、`time_fmt`、`name`、`icon`、`priority`、`category`、`show_duration`、`show_amplifier`、`visible`（见[自定义 buff](buffs.md)） |
 | `%farmersdelight_api_version%` | 当前构建的 `apiVersion()` |
 | `%farmersdelight_discovery_enabled%` | 配方发现开启时为 `1`，否则 `0` |
 | `%farmersdelight_discovered_cooking_pot%` | 玩家已解锁的厨锅配方数 |

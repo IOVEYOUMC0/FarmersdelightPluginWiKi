@@ -162,11 +162,15 @@ public void onLoad() {
         BlockBehaviors.register(Key.of(NS + ":example_block"), ExampleBlockBehavior.FACTORY);
     }
     // Copy bundled CraftEngine resources into plugins/CraftEngine/resources/<namespace>/.
-    CraftEngineResources.release(this, NS);
+    if (getConfig().getBoolean("craftengine-resources.auto-completion", true)) {
+        CraftEngineResources.release(this, NS);
+    }
 }
 ```
 
 自定义方块行为必须在 `blocks.yml` 被解析之前注册；你内置的 CraftEngine 资源也必须在 CraftEngine 扫描之前 落到磁盘上。方块行为注册走 CraftEngine，资源释放走 FarmersDelight 的公开 API。
+
+两参数 `release(plugin, namespace)` 会安装新目录或现有目录中缺失的文件。三参数重载传入 `false` 时跳过已有目录，仍会初始化缺失的目录。部分旧构建传入 `false` 时会同时跳过这两种情况。附属配置关闭整个自动释放功能时，请按上例在调用前判断开关。
 
 ## onEnable
 

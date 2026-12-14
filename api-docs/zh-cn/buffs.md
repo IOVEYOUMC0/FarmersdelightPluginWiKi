@@ -33,6 +33,7 @@ default boolean isLowPriority()                    { return false; }
 default int level(Player player)                   { return isActive(player) ? 1 : 0; }
 default int remainingSeconds(Player player)        { return 0; }
 default String nameKey()                           { return ""; }
+default BuffDisplaySettings display()              { return BuffDisplaySettings.DEFAULT; }
 default void saveState(Player player)              { }
 default void restoreState(Player player)           { }
 ```
@@ -217,7 +218,7 @@ public final class MyAddon extends JavaPlugin {
 | `unregister(String id)`                                    | `void`             | 不存在或为 null 时空操作                                       |
 | `all()`                                                    | `List<CustomBuff>` | 底层写时复制列表的不可变视图；每次调用不分配对象，可在并发注册时安全遍历                  |
 | `byId(String id)`                                          | `CustomBuff`       | 未注册返回 `null`；O(1)                                     |
-| `isSystemEnabled()`                                        | `boolean`          | 对应配置项 `buff.enabled`                                  |
+| `isSystemEnabled()`                                        | `boolean`          | 对应 `buff-config.yml` 中的 `enabled`                       |
 | `apply(Player, String id, int level, int durationSeconds)` | `boolean`          | 系统关闭、id 未知、buff 拒绝授予或 buff 抛异常时都返回 `false`            |
 | `clearAll(Player)`                                         | `int`              | 实际移除的数量                                               |
 | `clearOne(Player)`                                         | `CustomBuff`       | 只移除一个，优先非低优先级；没有任何生效项时返回 `null`                       |
@@ -256,7 +257,7 @@ FarmersDelight 以 `MONITOR` 优先级、`ignoreCancelled = true` 监听 `Player
 | 时机                                              | 执行内容                                      |
 | ----------------------------------------------- | ----------------------------------------- |
 | `PlayerJoinEvent`（`MONITOR`）                    | `restoreAll(player)`                      |
-| `buff.persistence.restore-retry-delay-ticks` 之后 | 若玩家仍在线，在其实体调度器上再执行一次 `restoreAll(player)` |
+| `buff-config.yml` 的 `persistence.restore-retry-delay-ticks` 之后 | 若玩家仍在线，在其实体调度器上再执行一次 `restoreAll(player)` |
 | `PlayerQuitEvent`（`LOWEST`）                     | `saveAll(player)`                         |
 | `PlayerQuitEvent`（`MONITOR`）                    | `forget(player)`                          |
 | FarmersDelight 关闭时                              | 在注销 buff 之前对所有在线玩家执行 `saveAll`            |
@@ -310,14 +311,38 @@ CustomBuffRegistry.syncState(player, ExampleCustomBuff.ID);
 %farmersdelight_buff_<ns>_<id>_time%       剩余秒数
 %farmersdelight_buff_<ns>_<id>_time_fmt%   m:ss，超过一小时为 h:mm:ss
 %farmersdelight_buff_<ns>_<id>_name%       翻译后的显示名（服务端语言）
+%farmersdelight_buff_<ns>_<id>_icon%       CE image id，例如 default:emoji_smiley
+%farmersdelight_buff_<ns>_<id>_priority%   显示优先级，值越大越靠前
+%farmersdelight_buff_<ns>_<id>_category%   beneficial、harmful 或 neutral
+%farmersdelight_buff_<ns>_<id>_show_duration%      1 / 0
+%farmersdelight_buff_<ns>_<id>_show_amplifier%     1 / 0
+%farmersdelight_buff_<ns>_<id>_visible%    1 / 0
 %farmersdelight_buff_count%                该玩家身上生效中的 buff 数量
 ```
 
 `<ns>_<id>` 就是把你的 buff id 里的冒号换成下划线，所以 `brewinandchewin:sweet_heart` 写作 `brewinandchewin_sweet_heart`。这些占位符读的是 `level()`、`remainingSeconds()` 和 `nameKey()`——这三个默认实现 存在的意义就在这里，不实现的话 HUD 只能拿到 `0` 和你的原始 id。这里是热路径（HUD 插件按玩家按 tick 求值），所以 这三个方法要保持在"一次 map 读取"的量级。
 
+### 图标 HUD 元数据
+
+`CustomBuff.display()` 返回 `BuffDisplaySettings`。默认 buff 可见、显示时长且不指定图标。附属可设置 CraftEngine
+image ID、优先级、时长和等级显示、分类（`beneficial`、`harmful`、`neutral`）及可见性：
+
+```java
+@Override
+public BuffDisplaySettings display() {
+    return new BuffDisplaySettings("myaddon:buff/example", 10, true, true, "beneficial", true);
+}
+```
+
+image ID 必须指向已安装的 CraftEngine 内容包图片。服主可在 `buff-config.yml` 的 `display.backend` 选择 `icon_hud`，由 FD
+把所有注册且激活的 buff 合成一条图标与时间显示。也可在 `display.buffs` 按完整 buff ID 覆写元数据。默认 `bossbar` 后端保留附属旧有
+推送方式及 `stacked`、`rotating`、`combined` 布局。`betterhud` 会关闭 FD 自身渲染，供 PlaceholderAPI HUD 配置消费
+上述字段，不会自动安装 BetterHUD 或直接调用其 API。`display.buffs` 的覆写值也会反映在对应的 `icon`、`priority`、
+`category`、`show_duration`、`show_amplifier` 和 `visible` 占位符中。`none` 关闭 buff 显示。
+
 ### 总开关
 
-FarmersDelight `config.yml` 里的 `buff.enabled` 会在每次加载和重载时镜像进 `CustomBuffRegistry.isSystemEnabled()`。当它为 `false` 时：
+FarmersDelight `buff-config.yml` 里的 `enabled` 会在每次加载和重载时镜像进 `CustomBuffRegistry.isSystemEnabled()`。当它为 `false` 时：
 
 * `register` / `unregister` 一切照常；
 * `apply` 返回 `false`，`saveAll` 与 `restoreAll` 变成空操作；
@@ -353,7 +378,7 @@ public static BossBar.Color parseColor(String raw, BossBar.Color fallback);
 public static BossBar.Overlay parseOverlay(String raw, BossBar.Overlay fallback);
 ```
 
-当配置为 `buff.enabled: false`、或 `buff.display.enabled: false`、或管理器尚未运行（FarmersDelight 启动之前、 停止之后）时，`isEnabled()` 返回 `false`。在这些窗口里其余调用本身也都是安全的空操作，所以这个判断属于优化而非 正确性要求。
+当 `buff-config.yml` 中的 `enabled: false`、或 `display.enabled: false`、或管理器尚未运行（FarmersDelight 启动之前、 停止之后）时，`isEnabled()` 返回 `false`。在这些窗口里其余调用本身也都是安全的空操作，所以这个判断属于优化而非 正确性要求。
 
 `update` 对同一组 `(player, key)` 是幂等的：首次调用创建 bar，之后的调用就地修改。想推多勤就推多勤，把当前状态 推过去即可。它本身设计得很便宜——管理器会记住上次推送的元组快照，内容没变时直接返回、不碰 Adventure，并且会先把 `progress` 量化到 1/128 的网格上，让小于一像素的移动不会变成一个数据包。`progress` 会被钳制到 `[0,1]`（`NaN` 钳为 `0`）。标题为 `null` 视为空，颜色为 `null` 视为 `WHITE`，overlay 为 `null` 视为 `PROGRESS`。玩家不在线时 什么都不会发生。
 
@@ -401,7 +426,7 @@ public void tick() {
 
 线程：管理器按玩家加锁，所以两个附属对同一玩家推送不会互相冲突，不同玩家之间仍然并行。它不读取任何世界状态， 因此用一个全局重复任务驱动完全没问题——你喂进去的数值本来就是你自己的。
 
-服主侧的配置项，供你写自己的文档时参照：`buff.display.channels` 可任意组合 `bossbar`、`actionbar`、`tab_footer`； `buff.display.layout-mode` 可选 `stacked`（全部同时显示）或 `rotating`（一次只显示一个，每 `rotation-interval-ticks` 轮换）。至于"显示 Raging 但隐藏 Tipsy"这类逐 buff 开关，那是你附属自己的事， FarmersDelight 不管。Brewin' And Chewin' 把它们放在自己 `config.yml` 的 `bossbar:` 段里，逐 buff 的 `color` / `overlay` 也在那里、通过 `parseColor` 与 `parseOverlay` 读取。
+服主侧的配置项，供你写自己的文档时参照：`buff-config.yml` 的 `display.channels` 可任意组合 `bossbar`、`actionbar`、`tab_footer`；`display.layout-mode` 可选 `stacked`（全部同时显示）或 `rotating`（一次只显示一个，每 `rotation-interval-ticks` 轮换）。至于"显示 Raging 但隐藏 Tipsy"这类逐 buff 开关，那是你附属自己的事，FarmersDelight 不管。Brewin' And Chewin' 把它们放在自己 `config.yml` 的 `bossbar:` 段里，逐 buff 的 `color` / `overlay` 也在那里、通过 `parseColor` 与 `parseOverlay` 读取。
 
 ## 相关页面
 

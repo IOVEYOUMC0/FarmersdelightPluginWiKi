@@ -3,13 +3,13 @@
 # Scheduling and `ApiTask`
 
 FarmersDelight supports both Paper and Folia. Its internal scheduler adapter detects which one it is running
-on and picks the global, region or entity scheduler accordingly. Six methods on `FarmersDelightApi` expose
+on and picks the global, region or entity scheduler accordingly. The original methods on `FarmersDelightApi` expose
 that adapter to addons — `runAtLocation`, `runLaterAtLocation`, `runRepeating`, `runForEntity`,
 `runLaterForEntity` and `runLater` — and `com.huidu.farmersdelight.api.scheduler.ApiTask` is the handle you get
 back for the repeating one.
 
 Using these helpers is what lets an addon put `folia-supported: true` in its `paper-plugin.yml` without writing its
-own Folia reflection. The feature id is `scheduler`.
+own Folia reflection. The feature id for these methods is `scheduler`. Check `region-task-settlement` for dispatch with a retirement callback.
 
 ## Gate these calls on `isAvailable()`
 
@@ -95,28 +95,25 @@ public void doAtBlock(Location loc, Runnable task) {
 
 ## `void runLaterAtLocation(Location location, Runnable task, long delayTicks)`
 
-Same routing as `runAtLocation`, delayed by `delayTicks`. The fallback when there is no usable location is
-**not** the main thread on Folia — `SchedulerAdapter.runLaterAt` falls through to `runLater`, which is
-platform-split in its own right:
+Runs on the region that owns the location, after `delayTicks`. A missing location or unavailable world is rejected.
 
 - **Folia, with a usable `location`**: a delayed task on the region owning `location`. `delayTicks <= 0`
   becomes a plain `run` on that region (next region tick, not inline); otherwise `runDelayed` with the delay
   as given.
-- **Folia, with `location` null or its world null**: the task goes to the **global region scheduler**, not to
-  a main thread. `delayTicks <= 0` becomes a plain global `run` — i.e. it fires on the next global tick
-  rather than after your delay; otherwise `runDelayed` with the delay as given. There is no main thread to
-  fall back to on Folia at all.
-- **Paper** (any `location`, including `null`): a delayed task on the main thread, with the delay clamped to
-  a minimum of 0 ticks. **This 0-tick clamp is the Paper path only.**
-
-The practical trap is passing a `null`/world-less location together with `delayTicks <= 0` on Folia and
-expecting your delay to be honoured on a location-owning thread: you get a global-region task on the next
-tick, and touching blocks or entities from it will throw.
+- **Paper**, with a usable location: a delayed task on the main thread, with the delay clamped to a minimum of 0 ticks.
 
 No-op when FarmersDelight is not loaded or `task` is `null`; see the availability section above for when it
 throws instead. Returns nothing — there is no handle, so a
 delayed task cannot be cancelled through this api. If you need cancellation, use `runRepeating` and cancel
 after the first run, or track a flag your task checks.
+
+## `boolean tryRunLaterAtLocation(Location location, Runnable task, long delayTicks, Runnable retired)`
+
+Requires `region-task-settlement`, which is independent of `apiVersion() == 4`. `true` acknowledges
+submission. If FD rejects the dispatch or shuts down before the task starts, FD invokes the optional
+`retired` callback. The callback may run inline or on a different thread. Use it to settle a future or
+process a detached snapshot. Platform cancellation after acceptance and an addon's own disable are outside
+this contract. Callers that need a deadline for a read-only search should enforce it on that search.
 
 ## `void runForEntity(Entity entity, Runnable task)`
 
@@ -162,7 +159,6 @@ Runs `task` once on the **global** path — for global state only, never for wor
 - **Paper**: `Bukkit.getScheduler().runTaskLater` on the main thread with the delay clamped to a minimum of 0.
 - No-op when FarmersDelight is not loaded or `task` is `null`; no handle, so the task cannot be cancelled.
 
-Equivalent to `runLaterAtLocation(null, task, delayTicks)` on Folia, but states the intent.
 
 ## `ApiTask runRepeating(Runnable task, long delayTicks, long periodTicks)`
 

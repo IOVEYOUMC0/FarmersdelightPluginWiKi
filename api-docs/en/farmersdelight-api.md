@@ -111,7 +111,10 @@ The complete set answered by the current build:
 | `recipes` | Runtime recipe registration plus the generic recipe book and editor: `registerRecipeType`, `registerCookingPotRecipe`, `registerCuttingBoardRecipe`, `openRecipeBook`, `openRecipeEditor` |
 | `item-displays` | Packet-only item displays: `createItemDisplay`, `updateItemDisplay`, `removeItemDisplay` |
 | `scheduler` | Folia-safe scheduling helpers: `runAtLocation`, `runLaterAtLocation`, `runForEntity`, `runLaterForEntity`, `runLater`, `runRepeating`, plus the `isOwnedByCurrentRegion` predicates |
+| `region-task-settlement` | `tryRunLaterAtLocation` accepts a retirement callback for rejected dispatch or FD shutdown before execution |
+| `item-delivery-receipts` | `ItemDelivery.tryGiveOrDrop` reports inventory/overflow delivery and restores partial inventory insertion when refused; `ItemDelivery.tryDrop` reports whether the world-drop entity is valid |
 | `buffs` | The custom buff registry and the buff bossbar render channels |
+| `buff-display-metadata` | Per-buff icon, priority, duration/amplifier visibility, category and visibility metadata for FD display backends and HUD placeholders |
 | `station-query` | `com.huidu.farmersdelight.api.block`: station identification and read-only snapshots |
 | `harvest-event` | `FarmersDelightHarvestEvent` for the Java-side harvest handlers |
 | `cook-start-event` | `FarmersDelightCookStartEvent` on the cooking pot's idle-to-cooking transition |
@@ -178,7 +181,7 @@ When PlaceholderAPI is installed, the `farmersdelight` expansion answers these p
 | Placeholder | Value |
 | --- | --- |
 | `%farmersdelight_buff_count%` | How many custom buffs are active on the player |
-| `%farmersdelight_buff_<namespace>_<id>_<field>%` | One field of one buff: `active`, `level`, `time`, `time_fmt` or `name` (see [Custom buffs](buffs.md)) |
+| `%farmersdelight_buff_<namespace>_<id>_<field>%` | One field of one buff: `active`, `level`, `time`, `time_fmt`, `name`, `icon`, `priority`, `category`, `show_duration`, `show_amplifier` or `visible` (see [Custom buffs](buffs.md)) |
 | `%farmersdelight_api_version%` | The `apiVersion()` of the running build |
 | `%farmersdelight_discovery_enabled%` | `1` when recipe discovery is on, otherwise `0` |
 | `%farmersdelight_discovered_cooking_pot%` | Cooking pot recipes the player has unlocked |

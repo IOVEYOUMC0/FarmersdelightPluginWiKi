@@ -39,6 +39,7 @@ default boolean isLowPriority()                    { return false; }
 default int level(Player player)                   { return isActive(player) ? 1 : 0; }
 default int remainingSeconds(Player player)        { return 0; }
 default String nameKey()                           { return ""; }
+default BuffDisplaySettings display()              { return BuffDisplaySettings.DEFAULT; }
 default void saveState(Player player)              { }
 default void restoreState(Player player)           { }
 ```
@@ -236,7 +237,7 @@ All methods are static on `CustomBuffRegistry`.
 | `unregister(String id)` | `void` | no-op when absent or null |
 | `all()` | `List<CustomBuff>` | unmodifiable view over the live copy-on-write list; no allocation per call, safe to iterate during a concurrent register |
 | `byId(String id)` | `CustomBuff` | `null` when not registered; O(1) |
-| `isSystemEnabled()` | `boolean` | mirrors config `buff.enabled` |
+| `isSystemEnabled()` | `boolean` | mirrors `enabled` in `buff-config.yml` |
 | `apply(Player, String id, int level, int durationSeconds)` | `boolean` | `false` when the system is off, the id is unknown, the buff refused, or the buff threw |
 | `clearAll(Player)` | `int` | count actually removed |
 | `clearOne(Player)` | `CustomBuff` | removes exactly one, preferring non-low-priority; `null` when nothing was active |
@@ -291,7 +292,7 @@ Persistence is centralised, so you never register a join or quit listener for yo
 | Moment | What runs |
 | --- | --- |
 | `PlayerJoinEvent` (`MONITOR`) | `restoreAll(player)` |
-| after `buff.persistence.restore-retry-delay-ticks` | `restoreAll(player)` again, on the player's entity scheduler, if still online |
+| after `buff-config.yml` `persistence.restore-retry-delay-ticks` | `restoreAll(player)` again, on the player's entity scheduler, if still online |
 | `PlayerQuitEvent` (`LOWEST`) | `saveAll(player)` |
 | `PlayerQuitEvent` (`MONITOR`) | `forget(player)` |
 | FarmersDelight disable | `saveAll` for every online player, before buffs are unregistered |
@@ -368,6 +369,12 @@ When PlaceholderAPI is installed, every registered buff is exposed under the `fa
 %farmersdelight_buff_<ns>_<id>_time%       remaining seconds
 %farmersdelight_buff_<ns>_<id>_time_fmt%   m:ss, or h:mm:ss past an hour
 %farmersdelight_buff_<ns>_<id>_name%       translated display name, server locale
+%farmersdelight_buff_<ns>_<id>_icon%       CE image id, for example default:emoji_smiley
+%farmersdelight_buff_<ns>_<id>_priority%   display order; higher values appear first
+%farmersdelight_buff_<ns>_<id>_category%   beneficial, harmful or neutral
+%farmersdelight_buff_<ns>_<id>_show_duration%      1 / 0
+%farmersdelight_buff_<ns>_<id>_show_amplifier%     1 / 0
+%farmersdelight_buff_<ns>_<id>_visible%    1 / 0
 %farmersdelight_buff_count%                number of active buffs on the player
 ```
 
@@ -376,9 +383,31 @@ becomes `brewinandchewin_sweet_heart`. These read `level()`, `remainingSeconds()
 what those three defaults are for, and leaving them unimplemented gives a HUD nothing but `0` and your raw
 id. This is a hot path (HUD plugins evaluate placeholders per player per tick), so keep them cheap map reads.
 
+### Icon-HUD metadata
+
+`CustomBuff.display()` returns `BuffDisplaySettings`. The default keeps the buff visible, shows its duration, and
+uses no icon. An addon can set a CraftEngine image ID, order, whether to show duration and amplifier, a category
+(`beneficial`, `harmful`, `neutral`) and visibility:
+
+```java
+@Override
+public BuffDisplaySettings display() {
+    return new BuffDisplaySettings("myaddon:buff/example", 10, true, true, "beneficial", true);
+}
+```
+
+The image ID must resolve to an image in an installed CraftEngine pack. In `buff-config.yml`, admins can set
+`display.backend: icon_hud` to draw registered active buffs as one compact icon-and-time BossBar title.
+Metadata can be overridden by full buff ID in `display.buffs`. The default `bossbar` backend preserves
+legacy addon feeds and the `stacked`, `rotating`, and `combined` layouts. `betterhud` suppresses FD's renderer
+so a PlaceholderAPI HUD profile can consume the fields above; it does not install or call BetterHUD itself.
+Overrides in `display.buffs` are reflected by the `icon`, `priority`, `category`, `show_duration`,
+`show_amplifier`, and `visible` placeholders for that buff.
+`none` suppresses the buff display.
+
 ### The master switch
 
-Config key `buff.enabled` in FarmersDelight's `config.yml` mirrors into `CustomBuffRegistry.isSystemEnabled()`
+Config key `enabled` in FarmersDelight's `buff-config.yml` mirrors into `CustomBuffRegistry.isSystemEnabled()`
 on every load and reload. While it is `false`:
 
 - `register` / `unregister` still work normally;
@@ -419,7 +448,7 @@ public static BossBar.Color parseColor(String raw, BossBar.Color fallback);
 public static BossBar.Overlay parseOverlay(String raw, BossBar.Overlay fallback);
 ```
 
-`isEnabled()` is `false` when config has `buff.enabled: false`, or `buff.display.enabled: false`, or the
+`isEnabled()` is `false` when `buff-config.yml` has `enabled: false`, or `display.enabled: false`, or the
 manager is not running (before FarmersDelight starts it, after it stops). Every other call is a safe no-op in
 those windows, so the guard is an optimisation, not a correctness requirement.
 
@@ -488,8 +517,8 @@ Threading: the manager synchronises per player, so two addons pushing to the sam
 cross-player updates stay parallel. It reads no world state, so a global repeating task is a fine driver — the
 values you feed it are your own.
 
-The admin side of display is worth knowing when you support server owners: `buff.display.channels` takes any
-combination of `bossbar`, `actionbar` and `tab_footer`; `buff.display.layout-mode` is `stacked` (every bar at
+The admin side of display is worth knowing when you support server owners: `buff-config.yml` `display.channels` takes any
+combination of `bossbar`, `actionbar` and `tab_footer`; `display.layout-mode` is `stacked` (every bar at
 once) or `rotating` (one at a time, advancing every `rotation-interval-ticks`). Per-buff toggles — "show
 Raging but hide Tipsy" — are your addon's concern, not FarmersDelight's. Brewin' And Chewin' keeps them in
 its own `bossbar:` config section, alongside per-buff `color` / `overlay` read through `parseColor` and

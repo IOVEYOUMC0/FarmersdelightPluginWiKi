@@ -72,15 +72,16 @@ public void doAtBlock(Location loc, Runnable task) {
 
 ## `void runLaterAtLocation(Location location, Runnable task, long delayTicks)`
 
-路由规则与 `runAtLocation` 相同，只是延后 `delayTicks`。但拿不到可用坐标时的兜底路径在 Folia 上**不是**主线程 ——`SchedulerAdapter.runLaterAt` 会落到 `runLater`，而后者自身又按平台分叉：
+与 `runAtLocation` 一样绑定到位置所属区域。位置或世界不可用时任务会被拒绝。
 
-* **Folia，且 `location` 可用**：在拥有 `location` 的区域上排延时任务。`delayTicks <= 0` 会退化成该区域上的 普通 `run`（下一次区域 tick 执行，而不是内联执行）；否则按给定延迟走 `runDelayed`。
-* **Folia，且 `location` 为 `null` 或其世界为 `null`**：任务进的是**全局区域调度器**，不是什么主线程。 `delayTicks <= 0` 会退化成全局 `run`——也就是下一次全局 tick 就跑，而不是等你要的延迟；否则按给定延迟走 `runDelayed`。Folia 上根本不存在可供兜底的主线程。
-* **Paper**（`location` 是什么都一样，包括 `null`）：主线程延时任务，延迟值下限夹到 0 tick。**这个 0 tick 下限只属于 Paper 这条路径。**
+* **Folia**：位置可用时排到该位置的区域调度器。`delayTicks <= 0` 在下一次区域 tick 执行。不可归属的位置会被拒绝。
+* **Paper**：主线程延时任务，延迟下限为 0 tick。
 
-实际会踩的坑是：在 Folia 上传一个 `null`／没有世界的坐标，同时 `delayTicks <= 0`，还指望延迟被兑现、并且跑在 拥有坐标的线程上。你拿到的是下一 tick 的全局区域任务，在里面碰方块或实体会抛异常。
+FarmersDelight 未加载或 `task` 为 `null` 时是空操作；什么情况下它反而会抛异常，见上面的可用性一节。没有返回值，也不能取消已排队的任务。
 
-FarmersDelight 未加载或 `task` 为 `null` 时是空操作；什么情况下它反而会抛异常，见上面的可用性一节。没有返回值——也就是说这个 api 无法取消一个延时任务。 需要取消能力的话，用 `runRepeating` 并在首次执行后取消，或者让任务自己检查一个标志位。
+## `boolean tryRunLaterAtLocation(Location location, Runnable task, long delayTicks, Runnable retired)`
+
+需要 feature `region-task-settlement`，与 `apiVersion() == 4` 相互独立。返回 `true` 表示已接受派发。FD 拒绝派发或在任务开始前关闭时，会调用可选 `retired`。回调可能内联执行或运行在其他线程，只应处理脱离世界状态的数据，可用于完成 Future 或结算快照。接受后平台取消任务及附属自身停用不属于此契约。
 
 ## `void runForEntity(Entity entity, Runnable task)`
 
@@ -119,7 +120,6 @@ public void inspectHand(Player player) {
 * **Paper**：`Bukkit.getScheduler().runTaskLater`，主线程，延迟下限 0 tick。
 * FarmersDelight 未加载或 `task` 为 `null` 时是空操作；没有句柄，任务无法取消。
 
-对 Folia 而言等价于 `runLaterAtLocation(null, task, delayTicks)`，但写法上把意图写清楚了。
 
 ## `ApiTask runRepeating(Runnable task, long delayTicks, long periodTicks)`
 
