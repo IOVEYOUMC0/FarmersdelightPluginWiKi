@@ -55,25 +55,39 @@ edited the same way. A `mob-extra` / `mob-extra-tools` section left in `drops.ym
 change those drops in the pack instead. Rules an addon registers at
 runtime through `FarmersDelightKnifeDrops` are unaffected.
 
-## Shipped files are installed only when absent
-
-Three different "install only if missing" rules matter when upgrading, because they mean **your edits to
-shipped content survive updates but new shipped content may not arrive on its own**:
+## Installing and updating bundled files
 
 ### CraftEngine resources
 
-The full built-in resources are extracted **once**, on the first start. After that:
+Each module controls resource installation in its own `config.yml`.
 
 ```yaml
 craftengine-resources:
   auto-completion: true
 ```
 
-`auto-completion: true` (default) **restores deleted/missing** resource files on later startups — but never
-overwrites files that are present. If you intentionally deleted some shipped configs and don't want them
-re-added, set this to `false`. Either way, **files you edited in place are never overwritten**, so a plugin
-update that changes a shipped block/recipe file will *not* land on a server that already has that file —
-merge such changes by hand (or delete the file and let auto-completion restore the new version).
+This setting defaults to `true`. At startup it restores missing bundled files, including files you deleted.
+Set it to `false` to manage the pack yourself. Existing block and recipe files generally need a manual merge.
+Buff icons have their own upgrade rules.
+
+### Upgrading buff icons
+
+1. Stop the server and back up your custom packs. Update FarmersDelight and any installed copies of Brewin' And Chewin' and Fruits Delight together using JARs from the same build set. Check `craftengine-resources.auto-completion` in each module.
+2. Start the server. Each module with auto-completion enabled installs missing files. Modules that ship a migration manifest then check individual entries in `plugins/CraftEngine/resources/<namespace>/configuration/buff_hud.yml`.
+3. Review the entries kept under the rules below and merge any changes you need. Rebuild and distribute the CraftEngine resource pack and have players load it.
+
+| Check | Upgrade behavior |
+| --- | --- |
+| The old fields match the bundled defaults, the old PNG matches the default SHA-256, and the new image path has no conflict | The entry switches to a frameless icon. You can change the background separately in `buff-config.yml` |
+| The entry or old image was edited, the old PNG is missing, or the new path already contains a different image | The original entry and existing images stay in place. Review your customizations before merging the entries you want to update |
+| Auto-completion is disabled for the module | Merge that module's icon definitions, fonts and textures manually |
+
+Before writing changes, the module saves a `*.bak` file beside the configuration. Keep this backup.
+Later startups skip entries that have already migrated.
+
+For manual upgrades, check the images in `textures/font/buff_effect/` and their fonts against the [addon icon instructions](../../api-docs/en/buffs.md).
+Older images still display their built-in frames. `icon-opacity` cannot change a background baked into a PNG.
+Running `/fd reload config` alone cannot update the resource pack on players' clients.
 
 ### Recipe files
 

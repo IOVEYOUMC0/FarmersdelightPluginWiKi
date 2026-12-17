@@ -91,9 +91,10 @@ plugins/CraftEngine/resources/<namespace>/…        the addon's CE blocks / ite
 `barbequesdelight`. Like FarmersDelight's own CE files, these are **pure data with no comments** — the
 explanation lives here or in the [server guide](../server-guide/en/block-behaviors.md).
 
-All CE addons also expose a `craftengine-resources.auto-completion` switch in their `config.yml`: on first
-install the pack is written unconditionally; afterwards this controls whether missing files are topped up
-(safe to leave on, or turn off if you hand-manage the pack).
+CE addons use `craftengine-resources.auto-completion` in their own `config.yml` to restore missing pack files.
+Check the switch in each addon if you manage its pack yourself. With auto-completion enabled, addons that
+bundle a migration manifest also check [legacy buff icons](../server-guide/en/migration.md#upgrading-buff-icons)
+and update only matching defaults.
 
 ***
 
@@ -280,7 +281,7 @@ Defaults are checked against the MIT release 4.5.0. Beer needs one wheat, wheat 
 
 Cocoa fudge requires 500 mB milk. Flaxen cheese needs warm temperature and scarlet cheese needs hot. Jerky, kimchi and kippers need no base fluid. Cutting a cheese wheel yields four wedges and reassembly uses four. Kombucha has no default recipe without Farmer's Respite; operators may add an override.
 
-Upgrade with a full stop/restart, comparing the installed `brewinandchewin/configuration/recipes/keg_recipes.yml`, `farmersdelight/cutting_board_recipes.yml` and `items.yml`. Preserve edits; a JAR does not replace existing CE configuration.
+Upgrade with a full stop/restart, comparing the installed `brewinandchewin/configuration/recipes/keg_recipes.yml`, `farmersdelight/cutting_board_recipes.yml` and `items.yml`. Merge these recipe and item files manually to preserve your edits.
 
 ## CAB note data
 

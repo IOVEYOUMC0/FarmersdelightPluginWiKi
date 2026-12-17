@@ -82,6 +82,7 @@ if (version >= 1) {
 | `item-delivery-receipts`      | `ItemDelivery.tryGiveOrDrop` 报告玩家背包/溢出交付并在拒绝时还原部分背包写入；`ItemDelivery.tryDrop` 报告世界掉落实体是否有效 |
 | `buffs`                       | 自定义 buff 注册表与 buff boss 栏渲染通道                                                                                                          |
 | `buff-display-metadata`       | 每个 buff 的图标、优先级、时长/等级显示、分类和可见性元数据，可供 FD 显示后端与 HUD 占位符使用 |
+| `buff-particles` | 自定义 Buff 可为图标进度条指定颜色，并按等级声明周身药水粒子颜色和出现概率 |
 | `station-query`               | `com.huidu.farmersdelight.api.block`：工作站识别与只读快照                                                                                        |
 | `harvest-event`               | Java 侧采收处理的 `FarmersDelightHarvestEvent`                                                                                               |
 | `cook-start-event`            | 厨锅从空闲转入烹饪时的 `FarmersDelightCookStartEvent`                                                                                             |
@@ -143,15 +144,26 @@ if (FarmersDelightApi.get().hasFeature("knife-drop-rules")) {
 | --- | --- |
 | `%farmersdelight_buff_count%` | 玩家身上激活的自定义 buff 数量 |
 | `%farmersdelight_buff_<命名空间>_<id>_<字段>%` | 单个 buff 的字段：`active`、`level`、`time`、`time_fmt`、`name`、`icon`、`priority`、`category`、`show_duration`、`show_amplifier`、`visible`（见[自定义 buff](buffs.md)） |
+| `%farmersdelight_buff_hud%` | 当前页第一行纯文本 |
+| `%farmersdelight_buff_hud_mini%` | 当前页第一行完整 MiniMessage 标题。先替换占位符，再解析 MiniMessage |
+| `%farmersdelight_buff_hud_count%` | HUD 可见的激活 buff 总数，包含当前页未显示的项目 |
+| `%farmersdelight_buff_hud_page%`、`%farmersdelight_buff_hud_pages%` | 当前页码（从 1 开始）、总页数 |
+| `%farmersdelight_buff_hud_rows%` | 当前页行数 |
+| `%farmersdelight_buff_hud_row_<N>%`、`%farmersdelight_buff_hud_row_<N>_mini%` | 当前页第 N 行纯文本和完整 MiniMessage 标题，行号从 1 开始 |
+| `%farmersdelight_buff_hud_slot_<N>_<字段>%` | 第 N 个可见 buff，从 1 开始。可选 `id`、`icon`、`name`、`time`、`time_fmt`、`level`、`progress`、`show_duration`、`show_amplifier` |
 | `%farmersdelight_api_version%` | 当前构建的 `apiVersion()` |
 | `%farmersdelight_discovery_enabled%` | 配方发现开启时为 `1`，否则 `0` |
 | `%farmersdelight_discovered_cooking_pot%` | 玩家已解锁的厨锅配方数 |
 | `%farmersdelight_discovered_cutting_board%` | 玩家已解锁的砧板配方数 |
 | `%farmersdelight_discovered_total%` | 两者之和 |
 
-没有玩家上下文时（例如按离线名解析计分板占位符），按玩家取值一律为 `0`；`api_version` 与
-`discovery_enabled` 仍然有效。这些值只读、在发起请求的线程上计算，可用于 HUD/计分板插件；不要把它们塞进
-本身已经在做逐 tick 调度的占位符链里。
+仅启用显示且 `buff-config.yml` 的 `display.backend` 为 `icon_hud`、`external` 或外部模式的别名（`betterhud`、`mythichud`、`custom-nameplates`）时发布 HUD 快照。
+HUD 占位符按玩家 UUID 读取快照，适合异步求值。没有玩家、快照或对应行、槽位时，文本为空，数字为 `0`，`time_fmt` 为 `0:00`。
+`slot_N` 按全部可见 buff 的优先级降序、ID 升序编号，翻页不改变编号。
+例如 `%farmersdelight_buff_hud_slot_1_progress%` 返回第一个槽位的剩余进度（整数 0–100）。[自定义 buff](buffs.md) 介绍资源包和外部 BossBar 的接入方式。
+
+原有 `buff_count` 及按 ID 读取的字段沿用原逻辑，可能在请求线程调用附属的玩家状态方法。按玩家读取这些字段时请遵循玩家线程归属。
+没有在线玩家时，激活数量和已解锁配方数为 `0`，已注册 buff 的元数据仍可查询。`api_version` 与 `discovery_enabled` 无需玩家。
 
 ## `void registerAddonBlockNamespace(String namespace)`
 

@@ -20,25 +20,78 @@ language: ''
 留空则跟随 JVM / 系统语言。用 `zh_cn` 或 `en_us` 强制指定。这一项影响的是**服务器日志、控制台文本，以及没有玩家上下文
 的消息**——各个玩家的界面和聊天仍按各自的客户端语言显示。控制台语言的解析规则见 [故障排查](troubleshooting.md)。
 
-## Buff 显示（boss 血条）
+## Buff 图标与药水粒子
+
+编辑 `plugins/FarmersDelight/buff-config.yml`。总开关 `enabled`、`display` 和 `particles` 是三个平级的顶层配置项。
+升级时 FD 会迁移旧 `config.yml` 里的 `buff` 段。把下面的设置合并到现有配置，执行 `/fd reload config` 即可生效。
 
 ```yaml
-buff:
+enabled: true
+display:
   enabled: true
-  display:
-    enabled: true
-    channels:
-      - bossbar
-    layout-mode: stacked
-    styles:
-      nourishment: {color: GREEN, overlay: PROGRESS}
-      comfort:     {color: BLUE,  overlay: PROGRESS}
+  backend: icon_hud
+  hud-max-icons: 8
+  background:
+    icon-opacity: 100
+    color: '#414144'
+    border-color: '#29292C'
+    rail: true
+    bossbar-color: WHITE
+  overflow:
+    mode: rotating
+    fixed-icons: 4
+    rotation-interval-ticks: 80
+    show-count: true
+particles:
+  enabled: true
+  interval-ticks: 5
+  hide-when-invisible: true
 ```
 
-控制饱足 / 舒适 buff（以及任何附属 buff）怎么显示。如果 boss 血条区域已经被别的插件占用，把 `channels` 换成
-`actionbar` 或 `tab_footer`；或者设 `display.enabled: false`，保留效果但隐藏血条。详见[自定义 buff](../../api-docs/zh-cn/buffs.md)。
+新服默认用一条 BossBar 显示最多 8 个图标，需要玩家加载新版 CraftEngine 资源包。超过 8 个时，
+前 4 个固定，其余每 80 tick（正常服速下 4 秒）换一页。`+N` 表示当前页没显示的数量。
+想固定显示前 8 个可选 `display.overflow.mode: compact`，想多行同时显示可选 `multiple_rows`。
+旧服保留已有的后端和每行上限。已有 `hud-max-icons: 6` 的服务器若想每行显示 8 个，请手动改为 `8`。
 
-## 效果：饱足 / 舒适（Nourishment / Comfort）
+`display.background` 分开控制图标底框和整行底带。根据谁负责绘制来选择设置。
+
+| 需求 | 设置 |
+| --- | --- |
+| 淡化或隐藏图标底框 | `icon-opacity` 可选 `0`、`25`、`50`、`75`、`100`。设为 `0` 时仍可显示图标、进度、时间和等级 |
+| 区分有害效果 | 在 `background` 下加 `harmful-border-color: '#C95454'`。其余类别沿用 `border-color` |
+| 让 FD 绘制图标，复用透明 BossBar | 如果玩家加载的资源包已经把黄色 BossBar 设为透明，设 `rail: false` 和 `bossbar-color: YELLOW`。换成服主实际预留的颜色 |
+
+没有透明材质时请保留 `rail: true` 遮住原版底条。FD 不替换原版材质。资源包对特定颜色的替换会影响所有同色 BossBar。
+更新同批插件后，开启自动补全的模块会迁移匹配的旧默认图标。旧图自带的底框不受透明度设置影响。
+若仍看到旧框，请按[图标升级说明](migration.md#buff-图标升级)核对保留项，重新生成并分发资源包。
+
+让其他 HUD 插件接管时，安装 PlaceholderAPI，保持两个 `enabled` 开关开启，将 `display.backend` 改为
+`external`（别名有 `betterhud`、`mythichud` 和 `custom-nameplates`）。FD 会停止绘制自己的条。先在外部插件中用 `%farmersdelight_buff_hud%` 显示纯文本，
+用 `%farmersdelight_buff_hud_count%` 判断总数为零时隐藏。使用原有的 `display.channels` 和 `display.layout-mode` 时选 `bossbar`。
+设置 `display.enabled: false` 可以隐藏 HUD 并保留粒子。设置 `particles.enabled: false` 只关闭 FD 的周身粒子，
+不影响原版药水粒子和附属技能自身的提示。
+
+每位玩家每隔 `interval-ticks`（整数 1–1200，默认 5）从可显示粒子的 Buff 中抽取一个，再按该效果的概率决定是否生成。
+每次最多生成一个粒子，多个 Buff 共用这个上限。死亡和旁观玩家不发粒子，隐身玩家默认也不发。
+舒适与滋养默认隐藏粒子。饮酒作乐用金色与四档红色的原版药水粒子分别模拟微醺与狂醉。
+
+例如，想让舒适被抽中后有 50% 的概率显示粒子，同时隐藏微醺粒子，就把下面的 `buffs` 合并到已有的
+`particles` 段。使用完整 ID，`#RRGGBB` 颜色要加引号，`chance` 取值为 0 到 1。
+
+```yaml
+particles:
+  buffs:
+    farmersdelight:comfort:
+      enabled: true
+      color: '#DDF3F5'
+      chance: 0.5
+    brewinandchewin:tipsy:
+      enabled: false
+```
+
+图标、BetterHud、MythicHUD、Custom-Nameplates 接入示例和粒子默认值详见[自定义 Buff](../../api-docs/zh-cn/buffs.md)。
+
+## 滋养与舒适的触发方式
 
 ```yaml
 events:
@@ -50,8 +103,8 @@ events:
 
 食物与 Buff 的关联现在写在对应物品的 CraftEngine 配置中。使用 `farmersdelight:nourishment` 或
 `farmersdelight:comfort` 作为 `on: consume` 函数，`duration` 单位为秒。内置关联位于
-`plugins/CraftEngine/resources/farmersdelight/configuration/items.yml`；全局 Buff 显示、持久化和舒适回血参数仍在
-`plugins/FarmersDelight/config.yml`。
+`plugins/CraftEngine/resources/farmersdelight/configuration/items.yml`。全局 Buff 显示、持久化和舒适回血参数位于
+`plugins/FarmersDelight/buff-config.yml`。
 
 ## 漏斗交互
 

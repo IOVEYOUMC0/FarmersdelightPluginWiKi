@@ -192,6 +192,12 @@ three-argument overload accepts `false` to skip an existing namespace while stil
 namespace. Some earlier builds skipped both when passed `false`. Gate the call as above when the addon
 setting disables automatic resource release entirely.
 
+For an existing namespace, packs opt into [legacy buff icon migration](../../server-guide/en/migration.md#upgrading-buff-icons)
+by bundling `META-INF/farmersdelight/buff-hud/<namespace>.properties` in the JAR. The manifest maps each icon name to the
+SHA-256 of its old default PNG. FD updates an entry in `configuration/buff_hud.yml` only when the old fields and artwork
+match and the installed new image matches the bundled file. Updating the configuration adds one to the returned file count.
+Packs without a manifest only receive missing files.
+
 ## onEnable
 
 The shape below is FDAddonTemplate's `onEnable`, trimmed to the lifecycle-relevant parts.

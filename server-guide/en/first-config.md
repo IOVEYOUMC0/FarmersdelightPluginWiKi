@@ -23,24 +23,82 @@ Empty follows the JVM/system language. Force it with `zh_cn` or `en_us`. This af
 text and messages with no player context** — individual players still see GUIs and chat in their own client
 language. See [Troubleshooting](troubleshooting.md) for how the console language resolves.
 
-## Buff display (bossbars)
+## Buff HUD and potion particles
+
+Edit `plugins/FarmersDelight/buff-config.yml`. The master switch `enabled`, `display` and `particles`
+are top-level keys. FD migrates the old `config.yml` section `buff` on upgrade. Merge these settings
+into the existing sections and run `/fd reload config`.
 
 ```yaml
-buff:
+enabled: true
+display:
   enabled: true
-  display:
-    enabled: true
-    channels:
-      - bossbar
-    layout-mode: stacked
-    styles:
-      nourishment: {color: GREEN, overlay: PROGRESS}
-      comfort:     {color: BLUE,  overlay: PROGRESS}
+  backend: icon_hud
+  hud-max-icons: 8
+  background:
+    icon-opacity: 100
+    color: '#414144'
+    border-color: '#29292C'
+    rail: true
+    bossbar-color: WHITE
+  overflow:
+    mode: rotating
+    fixed-icons: 4
+    rotation-interval-ticks: 80
+    show-count: true
+particles:
+  enabled: true
+  interval-ticks: 5
+  hide-when-invisible: true
 ```
 
-Controls how the Nourishment/Comfort buffs (and any addon buffs) are shown. Switch `channels` to `actionbar`
-or `tab_footer` if another plugin already owns the boss-bar area, or set `display.enabled: false` to keep the
-effects but hide the bars. Full detail: [Custom buffs](../../api-docs/en/buffs.md).
+New installs show up to 8 icons on one BossBar. Players need the updated CraftEngine resource pack.
+With more than 8 buffs, the first 4 stay in place and the remaining slots rotate every 80 ticks
+(4 seconds at 20 TPS). `+N` counts buffs off the current page. Set `display.overflow.mode` to `compact`
+to keep the first 8 on screen or `multiple_rows` to show all rows at once. Upgrades keep your backend
+and row size. If you already have `hud-max-icons: 6`, change it to `8` for eight icons per row.
+
+`display.background` controls the individual icon frames and the strip under each row separately.
+
+| Goal | Settings |
+| --- | --- |
+| Fade or hide icon frames | Set `icon-opacity` to `0`, `25`, `50`, `75` or `100`. At `0` you can still see icons, progress, time and level |
+| Distinguish harmful effects | Add `harmful-border-color: '#C95454'` under `background`. Other categories keep `border-color` |
+| Let FD draw icons over a transparent BossBar | If players already use a pack that makes yellow BossBars transparent, set `rail: false` and `bossbar-color: YELLOW`. Substitute the actual colour reserved by your pack |
+
+Keep `rail: true` to cover the vanilla bar if you have no transparent texture. FD leaves vanilla textures intact.
+A pack that replaces a particular colour affects all BossBars of that colour.
+When you update the plugins together, modules with auto-completion enabled migrate matching default icons.
+Opacity settings cannot change a frame baked into an older image. If you still see the old frames, check the
+[icon upgrade guide](migration.md#upgrading-buff-icons), review the retained entries, then rebuild and distribute the pack.
+
+To let another HUD plugin draw the bar, install PlaceholderAPI, keep both `enabled` switches on and set
+`display.backend` to `external` (aliases include `betterhud`, `mythichud` and `custom-nameplates`). FD stops drawing its own bar. In the HUD plugin, use
+`%farmersdelight_buff_hud%` for plain text and hide the bar when `%farmersdelight_buff_hud_count%` is zero.
+Choose `bossbar` to use the legacy `display.channels` and `display.layout-mode` options. Setting `display.enabled: false`
+hides the HUD and leaves particles on. Set `particles.enabled: false` to hide only FD's ambient particles.
+Vanilla potion particles and addon ability cues have their own controls.
+
+FD picks one eligible buff per player every `interval-ticks` (1–1200 whole ticks, default 5) and rolls
+its chance once. More buffs do not increase the rate. Players who are dead, spectating or, by default,
+invisible emit none. Comfort and Nourishment have no ambient particles by default. Brewin' And Chewin'
+approximates Tipsy and Raging with gold and four shades of red using vanilla particles.
+
+For example, to give Comfort a 50% chance when selected and hide Tipsy, add `buffs` under the existing
+`particles` section. Use full IDs, quote the `#RRGGBB` color and set `chance` between 0 and 1.
+
+```yaml
+particles:
+  buffs:
+    farmersdelight:comfort:
+      enabled: true
+      color: '#DDF3F5'
+      chance: 0.5
+    brewinandchewin:tipsy:
+      enabled: false
+```
+
+See [Custom buffs](../../api-docs/en/buffs.md) for icons, BetterHud, MythicHUD and Custom-Nameplates examples, and particle defaults.
 
 ## Effects: Nourishment / Comfort
 
@@ -55,7 +113,7 @@ events:
 Food assignments now live in each item's CraftEngine configuration. Use `farmersdelight:nourishment` or
 `farmersdelight:comfort` as an `on: consume` function; `duration` is in seconds. The built-in assignments are in
 `plugins/CraftEngine/resources/farmersdelight/configuration/items.yml`. Global buff display, persistence and
-Comfort healing settings remain in `plugins/FarmersDelight/config.yml`.
+Comfort healing settings live in `plugins/FarmersDelight/buff-config.yml`.
 
 ## Hopper interactions
 

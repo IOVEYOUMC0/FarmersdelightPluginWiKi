@@ -115,6 +115,7 @@ The complete set answered by the current build:
 | `item-delivery-receipts` | `ItemDelivery.tryGiveOrDrop` reports inventory/overflow delivery and restores partial inventory insertion when refused; `ItemDelivery.tryDrop` reports whether the world-drop entity is valid |
 | `buffs` | The custom buff registry and the buff bossbar render channels |
 | `buff-display-metadata` | Per-buff icon, priority, duration/amplifier visibility, category and visibility metadata for FD display backends and HUD placeholders |
+| `buff-particles` | Custom buffs can set the icon HUD meter color and provide an ambient particle color and probability per level |
 | `station-query` | `com.huidu.farmersdelight.api.block`: station identification and read-only snapshots |
 | `harvest-event` | `FarmersDelightHarvestEvent` for the Java-side harvest handlers |
 | `cook-start-event` | `FarmersDelightCookStartEvent` on the cooking pot's idle-to-cooking transition |
@@ -182,16 +183,31 @@ When PlaceholderAPI is installed, the `farmersdelight` expansion answers these p
 | --- | --- |
 | `%farmersdelight_buff_count%` | How many custom buffs are active on the player |
 | `%farmersdelight_buff_<namespace>_<id>_<field>%` | One field of one buff: `active`, `level`, `time`, `time_fmt`, `name`, `icon`, `priority`, `category`, `show_duration`, `show_amplifier` or `visible` (see [Custom buffs](buffs.md)) |
+| `%farmersdelight_buff_hud%` | First row of the current page as plain text |
+| `%farmersdelight_buff_hud_mini%` | First row as a complete MiniMessage title. Expand the placeholder before parsing MiniMessage |
+| `%farmersdelight_buff_hud_count%` | All visible active buffs, including those off the current page |
+| `%farmersdelight_buff_hud_page%`, `%farmersdelight_buff_hud_pages%` | Current page number (starting at 1) and total pages |
+| `%farmersdelight_buff_hud_rows%` | Number of rows on the current page |
+| `%farmersdelight_buff_hud_row_<N>%`, `%farmersdelight_buff_hud_row_<N>_mini%` | Row N of the current page as plain text and as a complete MiniMessage title. Row numbers start at 1 |
+| `%farmersdelight_buff_hud_slot_<N>_<field>%` | The Nth visible buff, starting at 1. Fields include `id`, `icon`, `name`, `time`, `time_fmt`, `level`, `progress`, `show_duration` and `show_amplifier` |
 | `%farmersdelight_api_version%` | The `apiVersion()` of the running build |
 | `%farmersdelight_discovery_enabled%` | `1` when recipe discovery is on, otherwise `0` |
 | `%farmersdelight_discovered_cooking_pot%` | Cooking pot recipes the player has unlocked |
 | `%farmersdelight_discovered_cutting_board%` | Cutting board recipes the player has unlocked |
 | `%farmersdelight_discovered_total%` | The sum of the two discovery counts |
 
-A context without a player (for example a scoreboard placeholder resolved for an offline name) answers `0`
-for the per-player values; `api_version` and `discovery_enabled` stay meaningful. The values are read-only and
-computed on the requesting thread, so they are safe to use in HUD/scoreboard plugins but not inside a
-per-tick placeholder chain that already does its own scheduling.
+FD publishes HUD snapshots only with display enabled and `display.backend` set to `icon_hud`, `external`
+or an alias for external mode (`betterhud`, `mythichud`, `custom-nameplates`) in `buff-config.yml`.
+The HUD placeholders read by UUID and support asynchronous polling.
+With no player, snapshot, matching row or slot, text is empty, numbers return `0` and `time_fmt` returns `0:00`.
+`slot_N` covers all visible buffs by descending priority then ascending ID. Page changes keep these numbers stable.
+For example, `%farmersdelight_buff_hud_slot_1_progress%` gives the first slot's remaining percentage
+as an integer from 0 to 100. See [Custom buffs](buffs.md) for resource pack and external BossBar setup.
+
+The original `buff_count` and per-ID fields still use the existing lookup and can call addon methods on
+the requesting thread. Query player state on the thread that owns the player. Without an online player,
+active and discovered counts return `0`. Registered buff metadata remains available. `api_version` and
+`discovery_enabled` work without a player.
 
 ## `void registerAddonBlockNamespace(String namespace)`
 

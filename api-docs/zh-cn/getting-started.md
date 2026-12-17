@@ -172,6 +172,8 @@ public void onLoad() {
 
 两参数 `release(plugin, namespace)` 会安装新目录或现有目录中缺失的文件。三参数重载传入 `false` 时跳过已有目录，仍会初始化缺失的目录。部分旧构建传入 `false` 时会同时跳过这两种情况。附属配置关闭整个自动释放功能时，请按上例在调用前判断开关。
 
+补全现有命名空间时，只有在 JAR 内提供 `META-INF/farmersdelight/buff-hud/<namespace>.properties` 哈希清单的包才会尝试[旧版 Buff 图标迁移](../../server-guide/zh-cn/migration.md#buff-图标升级)。清单按图标名记录旧默认 PNG 的 SHA-256。FD 仅更新 `configuration/buff_hud.yml` 中旧字段和旧图都匹配、且新图与 JAR 内文件一致的条目。返回值会把这份配置文件的一次更新计为 1，和补齐的文件数相加。未提供清单的附属沿用补缺行为。
+
 ## onEnable
 
 下面是 FDAddonTemplate 的 `onEnable`，只保留与生命周期相关的部分。

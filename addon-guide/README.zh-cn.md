@@ -64,7 +64,7 @@ Crabber's Delight 的村民与流浪商人交易单独写在插件目录的 `tra
 
 可可软糖需 500 mB 奶；淡黄奶酪需 warm、猩红奶酪需 hot。干肉、泡菜和熏鱼无需基础液体。奶酪切出四块，四块重组一轮。没有 Farmer's Respite 默认不提供康普茶发酵配方，服主可添加覆盖。
 
-升级时完整停服更新 JAR，并比较同步现有 `brewinandchewin/configuration/recipes/keg_recipes.yml`、`farmersdelight/cutting_board_recipes.yml` 和 `items.yml`，保留自己的改动。JAR 不会覆盖已有 CE 配置。
+升级时完整停服更新 JAR，并比较同步现有 `brewinandchewin/configuration/recipes/keg_recipes.yml`、`farmersdelight/cutting_board_recipes.yml` 和 `items.yml`，保留自己的改动。这些配方和物品文件需手工合并。启用 `craftengine-resources.auto-completion` 后，含迁移清单的附属还会检查[旧版 Buff 图标](../server-guide/zh-cn/migration.md#buff-图标升级)，仅迁移匹配的默认条目。
 
 ## CAB 救生圈
 
