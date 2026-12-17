@@ -13,6 +13,7 @@ something is off.
 It gets you from a downloaded jar to a working server and then walks the settings you are most likely to touch.
 Each page links to the page that covers its topic in full: [Block behavior configuration](block-behaviors.md)
 for the shipped block and item definitions, [First config tweaks](first-config.md) for `config.yml`,
+[Profession and skill XP](profession-xp.md) for cooking, crop and food rewards,
 [Verifying behaviours loaded](verifying.md) for reading the console, and
 [Migration & upgrades](migration.md) for how updates change existing installs.
 
@@ -26,13 +27,14 @@ for the shipped block and item definitions, [First config tweaks](first-config.m
    actually hit.
 4. **[First config tweaks](first-config.md)** — the handful of `config.yml` settings most owners change on day
    one, and what each one does.
-5. **[Block behavior configuration](block-behaviors.md)** — CE block lists, tags and every configurable FD
+5. **[Profession and skill XP](profession-xp.md)** — reward meal pickup, crop breaking or food consumption.
+6. **[Block behavior configuration](block-behaviors.md)** — CE block lists, tags and every configurable FD
    behavior mode.
-6. **[Verifying behaviours loaded](verifying.md)** — how to read a CraftEngine behavior error, which is a
+7. **[Verifying behaviours loaded](verifying.md)** — how to read a CraftEngine behavior error, which is a
    signal that a block's config is wrong, not a crash.
-7. **[Troubleshooting](troubleshooting.md)** — symptom → cause → fix, plus where the logs are.
-8. **[Performance diagnosis & tuning](performance.md)** — Repeatable measurements and the cost of each tuning knob.
-9. **[Migration & upgrades](migration.md)** — what carries over from a fresh install or an update, and why some
+8. **[Troubleshooting](troubleshooting.md)** — symptom → cause → fix, plus where the logs are.
+9. **[Performance diagnosis & tuning](performance.md)** — Repeatable measurements and the cost of each tuning knob.
+10. **[Migration & upgrades](migration.md)** — what carries over from a fresh install or an update, and why some
    shipped files are never overwritten.
 
 ## The 60-second version

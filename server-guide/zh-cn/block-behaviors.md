@@ -148,7 +148,33 @@ some-blocks:
 `boost-chance` 是随机刻加速生长的概率。`brown-mushroom-blocks` 与 `red-mushroom-blocks` 决定沃土把哪些蘑菇转成蘑菇簇；二者默认就是示例中的两个值。`unaffected-blocks` 让植物不受生长加速影响。
 
 `farmersdelight:rich_soil_farmland` 使用 `boost-chance`、`moisture-property` 与 `rich-soil-block`。
-湿度属性必须存在且为整数。作物通常应组合 CE 自带的 `crop_block` 或 `bush_block` 与 FD 的 `tall_crop` 或 `tomato_vine`；这些并列行为是有意设计，CE 会同时分派。
+湿度属性必须存在且为整数。作物的生长、种植基底和遇水处理可以分别由不同的行为负责。
+
+## 季节作物
+
+默认作物包不启用季节倍率。安装带此行为的 FD 后完整重启。以 `configuration/crops.yml` 中的 `farmersdelight:onions` 为例，在 `behaviors` 列表中把 `crop_block` **替换**为以下一项，保留并列的 `liquid_flowable_block`、`bush_block` 和原有方块状态。修改数据包后执行 `/ce reload all`。
+
+```yaml
+- type: farmersdelight:season_crop
+  grow-speed: 0.25
+  light-requirement: 9
+  is-bone-meal-target: true
+  bone_meal_age_bonus:
+    type: uniform
+    min: 1
+    max: 3
+  season-multipliers:
+    spring: 1.5
+    summer: 1
+    autumn: 0.5
+    winter: 0
+```
+
+每次随机刻满足光照条件时，生长速度等于 `grow-speed` 乘以当前世界的季节倍率。整数部分直接增加阶段，小数部分决定再长一阶的概率，最多长到成熟。示例中春季有 37.5% 概率长一阶，冬季暂停自然生长。骨粉、沃土额外催熟仍按原规则处理。
+
+- 倍率必须是有限的非负数。秋季可写 `autumn` 或 `fall`，只选一个。未配置的季节沿用基础速度。
+- FD 每 100 tick 更新一次世界季节，优先读取 RealisticSeasons。未安装、未启用或接口不兼容时再尝试提供 `WorldCalendar.of(World)` 的 AdvancedSeasons。两者均不可用、首次刷新前、所选插件未返回有效季节或查询失败时，使用基础速度。两个插件的倍率不会相乘。
+- 适用于原先使用 `crop_block` 且有整数 `age` 的作物。其他作物沿用各自的光照、骨粉和速度参数。同一方块若同时保留 `crop_block`，原行为优先，季节倍率不生效。稻米的 `tall_crop` 和番茄的独立攀藤阶段不受此倍率控制。
 
 ## 高杆作物与番茄
 

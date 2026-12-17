@@ -22,7 +22,7 @@
 | PlaceholderAPI | FD → PAPI | `%farmersdelight_buff_*%`、`%farmersdelight_api_version%`、`%farmersdelight_discovery_enabled%`、`%farmersdelight_discovered_*%` | 支持 |
 | UltimateAdvancementAPI | FD → 它 | 成就页 UI；无 layout 重载的非补丁版本会禁用 FD 成就页而不是崩溃 | 支持 |
 | AuraSkills | FD → 它 | 厨锅技能经验（可配置奖励） | 支持 |
-| Leveler | FD → 它 | 经 CE provider 的厨锅经验 | 支持 |
+| Leveler | FD → 它 | [厨锅与 CE 事件的职业经验](profession-xp.md) | 支持 |
 | MMOItems、ItemsAdder、Nexo、Oraxen | FD ← 它们 | 经 CraftEngine `ItemSource` 的外部物品来源；把 provider 名加入 `external-item-sources` 即可识别手持物品 | 支持 |
 | WorldGuard | FD → 它 | 总开关 `farmersdelight-use` 与每个工作站一个 flag；附属可注册自己的 flag | 支持 |
 | 其他领地/圈地插件（GriefPrevention、Lands、Towny、Residence 等） | FD ← CE | 经 CraftEngine 自带 AntiGriefLib provider 检查，工作站使用与采收尊重领地 | 支持 |

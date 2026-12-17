@@ -46,7 +46,7 @@ annotation at all, but treat it as equally closed; nothing in the plugin expects
 | `FarmersDelightStationBrokenEvent` | A player breaks one of the four built-in stations | No |
 | `FarmersDelightStationPlacedEvent` | A player places one of the four built-in stations | No |
 | `FarmersDelightWarmupEvent` | CraftEngine items are ready and FarmersDelight has warmed its caches | No |
-| `ProfessionCookingExperienceEvent` | A station credits a player with cooking experience | No |
+| `ProfessionCookingExperienceEvent` | A station reports base cooking XP | No |
 
 ---
 
@@ -459,7 +459,7 @@ public final class MyMigrateListener implements Listener {
 This is the one event addons are expected to **fire** as well as listen to. Three fire sites exist today:
 
 1. **`CookingPotGui`** — a player clicks the output slot and takes a meal. Source `"cooking_pot"`, location is
-   the pot. Fires after the item was delivered and the experience reward applied.
+   the pot. The item has been delivered, but XP tasks may still be queued.
 2. **`KegListener` (Brewin' And Chewin')** — a player takes the keg's stored output from its GUI. Source
    `"keg"`, location is the keg block centre.
 3. **`KegManager` (Brewin' And Chewin')** — a player pours a drink out of a keg by right-clicking with a
@@ -783,17 +783,18 @@ Note the name: this one has no `FarmersDelight` prefix.
 
 ### When it fires
 
-Five fire sites, one per station plus the addon entry point. Their payloads differ in ways worth knowing:
+The pot and addons calling the FD reward API use the [station reward configuration](../../server-guide/en/profession-xp.md#fd-station-rewards). Other sources can send this event independently. A notification does not confirm that another plugin credited XP.
 
 | Site | `getSource()` | `getLocation()` | Notes |
 | --- | --- | --- | --- |
-| `CookingPotBlockEntity.awardUsedRecipes` | `"cooking_pot"` | the pot location | Successful takes settle the accumulated recipe XP × craft count once; fires on the player entity scheduler |
-| `StoveManager.finishCooking` | `"stove"` | the stove block | Only when a campfire recipe matched *and* the slot has a recorded owner |
-| `SkilletManager.finishCooking` | `"skillet"` | the skillet block | Only when the skillet has a recorded owner |
-| `CuttingBoardBlockBehavior.processCutting` | `"cutting_board"` | the board | `getBaseExperience()` is **hard-coded 0.0f** — the cutting board credits no experience |
-| `FarmersDelightApi.awardCraftingExperience` | whatever the caller passed | the caller's location | The supported route for addons |
+| Pot output pickup | `cooking_pot` | Pot output location | Settles accumulated recipe XP after successful delivery |
+| Stove | `stove` | Stove | Requires an owner and a successful drop. A missing recipe can yield zero XP |
+| Placed skillet | `skillet` | Skillet | With an owner, fires before attempting the drop. A failed drop may be retried |
+| Handheld skillet | `skillet` | Player location | Fires after successful delivery |
+| Cutting board | `cutting_board` | Board | Base XP is always zero |
+| `FarmersDelightApi.awardCraftingExperience` | Caller supplied | Caller supplied | Station reward entry point for addons |
 
-The cooking pot now supplies its location. The compatibility constructor and callers without a location can still supply `null`; always null-check `getLocation()`.
+Check `getLocation()` for null when the caller used the five-argument constructor or supplied no location.
 
 The cutting-board site is careful about locking: the event is *constructed* inside the block entity's monitor,
 so it snapshots consistent state, but is handed back and *dispatched* after the monitor is released, so no
@@ -822,11 +823,13 @@ public ProfessionCookingExperienceEvent(UUID playerId, String playerName, String
 
 ### Firing it from your own station
 
-There is no need to construct it directly: the API call also drops the vanilla XP orbs (gated by the
-cooking-pot XP config) and awards configured CE leveler / legacy raw AuraSkills XP, then fires the event for you:
+Call once after your station has delivered the result, deducted the inputs and committed the batch. Pass the base XP so FD can apply the server owner's settings. Calling this API from a `ProfessionCookingExperienceEvent` listener fires the same event again.
 
 ```java
-FarmersDelightApi.get().awardCraftingExperience(player, dropLocation, resultItem, xp, "keg");
+var fd = FarmersDelightApi.get();
+if (fd.isAvailable()) {
+    fd.awardCraftingExperience(player, dropLocation, resultItem, 2.0, "myaddon:oven");
+}
 ```
 
 Signature: `void awardCraftingExperience(Player player, Location location, ItemStack result,
@@ -834,14 +837,11 @@ double baseExperience, String source)`. It clones the result and location, spawn
 
 ### Cancellation and threading
 
-Not cancellable — the experience is already decided, and at the API site already awarded, by the time listeners
-run.
-
-Cooking-pot and API events fire on the player entity scheduler. Stove, skillet and cutting-board events fire on their station region; do not assume that a station event owns the player or another location.
+The event cannot be cancelled. The pot, the reward API and the handheld skillet fire on the player's entity scheduler. The stove, placed skillet and cutting board fire on the station region. Orbs are scheduled independently and may still be pending when the event fires.
 
 ### Example
 
-From the addon template:
+This listener logs only the base XP. Pass your plugin's `getLogger()` to the constructor and register it once.
 
 ```java
 import com.huidu.farmersdelight.api.event.ProfessionCookingExperienceEvent;
@@ -849,7 +849,14 @@ import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
 import org.bukkit.inventory.ItemStack;
 
+import java.util.logging.Logger;
+
 public final class CookingExperienceListener implements Listener {
+    private final Logger logger;
+
+    public CookingExperienceListener(Logger logger) {
+        this.logger = logger;
+    }
 
     @EventHandler
     public void onCookingExperience(ProfessionCookingExperienceEvent event) {
@@ -857,8 +864,8 @@ public final class CookingExperienceListener implements Listener {
         if (result == null) {
             return; // getResult() is a defensive clone and may be null
         }
-        logger.fine(event.getPlayerName() + " earned " + event.getBaseExperience()
-                + " XP from " + event.getSource() + " -> " + result.getType());
+        logger.fine(event.getPlayerName() + " base XP=" + event.getBaseExperience()
+                + " from " + event.getSource() + " -> " + result.getType());
     }
 }
 ```

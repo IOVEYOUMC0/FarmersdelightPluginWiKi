@@ -211,7 +211,7 @@ public final class Schedulers {
 ## api 调用的线程要求，总览
 
 * 任何读写方块、方块实体或容器的操作，在 Folia 上都必须发生在拥有它的区域线程上。用 `runAtLocation` 包起来。
-* `awardCraftingExperience(...)` 已经替你处理好了：它内部会先切到传入坐标所属的区域，再掉经验球并触发事件。
+* [`awardCraftingExperience(...)`](events.md#professioncookingexperienceevent) 在工作站区域调度经验球，在玩家实体调度器上处理技能奖励并触发事件。两者没有执行先后保证。
 * 数据包物品展示相关调用（`createItemDisplay`、`updateItemDisplay`、`removeItemDisplay`）在 Folia 上要求从 拥有该坐标的区域调用。
 * 注册类调用——`registerRecipeType`、`registerCookingPotRecipe`、`registerAddonBlockNamespace`、 `DebugToolRegistry.register`、`hasFeature`、`apiVersion`——只碰并发集合，没有区域线程要求。
 

@@ -273,8 +273,8 @@ retired-callback shape, use Folia's `Entity#getScheduler()` directly.
 
 - Anything that reads or mutates a block, block entity or inventory must happen on the owning region thread
   under Folia. Wrap it in `runAtLocation`.
-- `awardCraftingExperience(...)` handles this for you: it internally schedules onto the region that owns the
-  supplied location before dropping orbs and firing its event.
+- [`awardCraftingExperience(...)`](events.md#professioncookingexperienceevent) schedules orbs on the station region
+  and skill rewards plus the event on the player's entity scheduler. Neither task is guaranteed to run first.
 - The packet item display calls (`createItemDisplay`, `updateItemDisplay`, `removeItemDisplay`) are
   documented as needing to be called on the region that owns the location under Folia.
 - Registry-style calls — `registerRecipeType`, `registerCookingPotRecipe`, `registerAddonBlockNamespace`,

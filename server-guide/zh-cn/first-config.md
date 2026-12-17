@@ -67,30 +67,9 @@ CrabbersDelight 的蟹笼和蚯蚓箱使用原生漏斗容器，不受上面的 
 
 ## 烹饪经验与 CE 技能来源
 
-```yaml
-experience-reward:
-  mode: levelers
-  levelers:
-    - plugin: mmocore
-      target: cooking
-      multiplier: 1.0
-```
+默认 `mode: vanilla` 在玩家从厨锅成品输出槽成功取餐后放出原版经验球。要改发职业经验，在 `config.yml` 顶层编辑 `experience-reward`。要奖励破坏成熟作物或食用指定食物，在对应的 CE 定义中使用 `leveler_exp` 函数。
 
-`plugin` 使用 CE 注册的名称，`target` 按目标插件的实际技能、职业或工作 ID 填写，保留大小写和分隔符。示例中的 `cooking` 需要在 MMOCore 中存在，它是 profession/collection skill，不是角色主等级。支持哪些插件以 CE 当前注册结果为准；参考 CE 26.9.2 包括 `auraskills`、`aureliumskills`、`ecojobs`、`ecoskills`、`jobs`、`mmocore`、`mcmmo` 和 `minecraft`。
-
-| mode | 奖励 |
-| --- | --- |
-| `vanilla`（默认） | 原版经验球 |
-| `auraskills` | 旧 `auraskills` 配置中的奖励 |
-| `levelers` | `levelers` 列表中的 CE 奖励 |
-| `both` | 经验球 + 技能奖励；列表有 `plugin: auraskills` 时，它替代旧 AuraSkills 配置 |
-| `none` | 关闭奖励，仍发出只读结算事件 |
-
-每项可设 `amount` 固定量（优先于倍率）、`multiplier`（配方基数 × 倍率）和 `chance`（0–1，或大于 1 的百分数）。基数须为有限正数，数量不能为负或无穷。缺 provider 或目标不可用时不替换成其他奖励。
-
-厨锅在玩家从**成品输出槽成功取出后**结清累计配方批次经验；不是按本次取出的数量分摊。手持容器直取待盛装食物、装碗搬运和漏斗不领取经验。台账会保存，结算后清空并标脏；破坏/移除时先释放未领原版经验，再打包物品，不发技能奖励。缺少台账的旧存档不能从剩余食物份数还原批次经验。固定量和概率按一次结算计算。酒桶等使用 FD 公共经验 API 的附属共用该配置，砧板没有配方经验基数。普通 AuraSkills 奖励经 CE；旧 `raw: true` 保留直接添加 raw XP 的语义。CE 的 `minecraft` provider 直接给玩家整数经验，与 `vanilla` 的小数概率舍入经验球不同；`both` 中再配它会同时获得两个通道。
-
-经验球在工作站区域生成，技能奖励和厨锅/API 结算事件在玩家实体调度器执行。CE 接口复用不保证第三方插件本身兼容 Folia。
+[职业经验与技能经验](profession-xp.md) 提供 AuraSkills、Jobs Reborn 和 MMOCore 的完整配置片段、五种模式、重载命令及防止重复发放的方法。
 
 ## 外部物品来源
 

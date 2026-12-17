@@ -72,30 +72,9 @@ CrabbersDelight crab traps and worm bins use native hopper containers independen
 
 ## Cooking XP and CE levelers
 
-```yaml
-experience-reward:
-  mode: levelers
-  levelers:
-    - plugin: mmocore
-      target: cooking
-      multiplier: 1.0
-```
+The default `mode: vanilla` drops XP orbs when a player successfully takes a meal from the pot output slot. Edit the top-level `experience-reward` section of `config.yml` to award profession XP. To reward breaking a mature crop or eating a specific food, use the `leveler_exp` function on that CE definition.
 
-Use the provider name registered by CE for `plugin` and the actual skill, profession or job ID for `target`. Target case and separators are preserved. The example requires a MMOCore profession/collection skill named `cooking`; it does not award character main-level XP. Availability follows CE's registrations. The CE 26.9.2 reference includes `auraskills`, `aureliumskills`, `ecojobs`, `ecoskills`, `jobs`, `mmocore`, `mcmmo` and `minecraft`.
-
-| mode | Reward |
-| --- | --- |
-| `vanilla` (default) | Vanilla XP orbs |
-| `auraskills` | The legacy `auraskills` section |
-| `levelers` | The CE `levelers` list |
-| `both` | Orbs + skill rewards; a generic `auraskills` entry replaces the legacy AuraSkills section |
-| `none` | No rewards; the read-only settlement event still fires |
-
-Each entry accepts fixed `amount` (overrides the multiplier), `multiplier` (recipe base × multiplier) and `chance` (0–1, or percentages above 1). The base must be finite and positive; amounts cannot be negative or infinite. Missing providers or unavailable targets never switch to a different reward.
-
-A successful player take from the **output slot** settles all accumulated recipe batches, rather than prorating XP by the amount taken. Hand serving from the pending meal, bowl transfer, and hopper extraction do not claim XP. The ledger is persisted, then cleared and marked dirty when claimed. Removal releases unclaimed vanilla orbs before packing items, with no skill reward. Saves lacking a ledger cannot reconstruct recipe batches from remaining servings. Fixed amounts and chance apply per settlement. Addon stations using the FD XP API, including kegs, share this configuration. Cutting boards have no recipe XP base. Ordinary AuraSkills rewards use CE; legacy `raw: true` retains direct raw-XP semantics. CE's `minecraft` provider gives integer XP directly, unlike the probabilistically rounded orbs in `vanilla` mode; configuring it under `both` awards both channels.
-
-Orbs spawn on the station's region scheduler. Skill rewards and cooking-pot/API events run on the player's entity scheduler. Reusing CE does not make a third-party plugin Folia compatible.
+See [Profession and skill XP](profession-xp.md) for AuraSkills, Jobs Reborn and MMOCore examples, all five modes, reload commands and ways to prevent duplicate payouts.
 
 ## External item sources
 

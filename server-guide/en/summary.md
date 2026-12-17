@@ -11,6 +11,7 @@
 * [Installation](install.md)
 * [Resource pack](resource-pack.md)
 * [First config tweaks](first-config.md)
+* [Profession and skill XP](profession-xp.md)
 * [Block behavior configuration](block-behaviors.md)
 * [Verifying behaviours loaded](verifying.md)
 * [Troubleshooting](troubleshooting.md)

@@ -166,9 +166,44 @@ pumpkins and melons. Ropes always connect to other ropes regardless of these two
 shown above. `unaffected-blocks` opts plants out of the growth boost.
 
 `farmersdelight:rich_soil_farmland` uses `boost-chance`, `moisture-property` and `rich-soil-block`.
-The moisture property must exist and be an integer property. Crops should normally combine CE's own
-`crop_block` or `bush_block` with FD's `tall_crop` or `tomato_vine` behavior; sibling behaviors are
-intentional and CE dispatches all of them.
+The moisture property must exist and be an integer property. Crops can use separate behaviors for growth, soil and water flow.
+
+## Seasonal crops
+
+The default pack leaves seasonal growth off. Restart the server after installing an FD build that provides this behavior.
+For example, in the `behaviors` list for `farmersdelight:onions` in `configuration/crops.yml`, **replace** the
+`crop_block` entry with the following entry. Keep `liquid_flowable_block`, `bush_block` and the existing block states.
+Run `/ce reload all` after editing the pack.
+
+```yaml
+- type: farmersdelight:season_crop
+  grow-speed: 0.25
+  light-requirement: 9
+  is-bone-meal-target: true
+  bone_meal_age_bonus:
+    type: uniform
+    min: 1
+    max: 3
+  season-multipliers:
+    spring: 1.5
+    summer: 1
+    autumn: 0.5
+    winter: 0
+```
+
+On each random tick with sufficient light, multiply `grow-speed` by the world's seasonal multiplier. Each whole unit
+advances one stage. The fractional part gives the chance of one extra stage, capped at maturity. In this example
+spring gives a 37.5% chance to grow one stage and winter pauses natural growth. Bone meal and extra fertilization
+from rich soil keep their usual behavior.
+
+- Multipliers must be finite and nonnegative. Use either `autumn` or `fall` once. Omitted seasons use the base speed.
+- FD refreshes the season per world every 100 ticks. It prefers RealisticSeasons. If that plugin is absent, disabled
+  or incompatible, FD tries AdvancedSeasons with `WorldCalendar.of(World)`. Only one provider is used. Growth uses
+  the base speed before the first refresh, when neither provider is available, or if the selected provider returns
+  no valid season or fails to read the world.
+- Use this for crops with an integer `age` that already use `crop_block`. Keep the crop's own light, bone meal and
+  growth settings. If both behaviors remain on a block, `crop_block` takes precedence and seasonal growth is inactive.
+  Rice using `tall_crop` and the separate tomato vine stages are unaffected.
 
 ## Tall crops and tomatoes
 

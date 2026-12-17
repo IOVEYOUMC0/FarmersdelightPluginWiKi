@@ -35,7 +35,7 @@ getServer().getPluginManager().registerEvents(new MyFarmersDelightListener(), th
 | `FarmersDelightStationBrokenEvent`       | 玩家破坏四种内置工作站之一                          | 否           |
 | `FarmersDelightStationPlacedEvent`       | 玩家放置四种内置工作站之一                          | 否           |
 | `FarmersDelightWarmupEvent`              | CraftEngine 物品就绪且 FarmersDelight 已预热完自己的缓存  | 否           |
-| `ProfessionCookingExperienceEvent`       | 工作站给玩家结算烹饪经验                                | 否           |
+| `ProfessionCookingExperienceEvent`       | 工作站报告烹饪经验基数                                | 否           |
 
 ***
 
@@ -381,7 +381,7 @@ public final class MyMigrateListener implements Listener {
 
 这是唯一一个既预期你监听、也预期你**主动触发**的事件。目前存在三个触发点：
 
-1. **`CookingPotGui`** —— 玩家点击输出槽取走成品。source 为 `"cooking_pot"`，location 为锅。在物品已交付、经 验奖励已结算之后触发。
+1. **`CookingPotGui`** —— 玩家点击输出槽取走成品。source 为 `"cooking_pot"`，location 为锅。物品交付后触发，此时经验任务可能仍在排队。
 2. **`KegListener`（Brewin' And Chewin'）** —— 玩家从酒桶 GUI 取走存放的产出。source 为 `"keg"`，location 为 酒桶方块中心。
 3. **`KegManager`（Brewin' And Chewin'）** —— 玩家手持容器右键从酒桶倒酒。source 为 `"keg"`。
 
@@ -662,17 +662,18 @@ public final class BrewinWarmupListener implements Listener {
 
 ### 触发时机
 
-五个触发点，每个工作站一个，外加附属入口。它们的负载差异值得了解：
+只有厨锅和调用 FD 结算 API 的附属自动使用[工作站奖励配置](../../server-guide/zh-cn/profession-xp.md#fd-工作站奖励)。其他来源可以单独发出事件。收到通知不能证明第三方插件已入账。
 
-| 触发点                                                  | `getSource()`     | `getLocation()` | 说明                                                                    |
-| ---------------------------------------------------- | ----------------- | --------------- | --------------------------------------------------------------------- |
-| `CookingPotBlockEntity.awardUsedRecipes` | `"cooking_pot"` | 炖锅位置 | 成功取餐后一次性结清累计台账，基数是配方经验 × 完成次数；在玩家实体调度器触发 |
-| `StoveManager.finishCooking`                         | `"stove"`         | 炉灶方块            | 仅当匹配到营火配方**且**该槽位记录了归属者时                                              |
-| `SkilletManager.finishCooking`                       | `"skillet"`       | 煎锅方块            | 仅当煎锅记录了归属者时                                                           |
-| `CuttingBoardBlockBehavior.processCutting`           | `"cutting_board"` | 切菜板             | `getBaseExperience()` **硬编码为 0.0f**——切菜板不结算经验                         |
-| `FarmersDelightApi.awardCraftingExperience`          | 调用方传入的值           | 调用方传入的位置        | 附属应走的路径                                                               |
+| 触发点 | `getSource()` | `getLocation()` | 说明 |
+| --- | --- | --- | --- |
+| 厨锅成品槽取餐 | `cooking_pot` | 厨锅出餐位置 | 成功交付后一次结清累计配方经验 |
+| 炉灶 | `stove` | 炉灶 | 有归属者且成功掉落，配方失效时基数可为零 |
+| 放置的煎锅 | `skillet` | 煎锅 | 有归属者时在尝试掉落前通知，掉落失败后可能重试 |
+| 手持煎锅 | `skillet` | 玩家位置 | 成功交付后通知 |
+| 砧板 | `cutting_board` | 砧板 | 基数固定为零 |
+| `FarmersDelightApi.awardCraftingExperience` | 调用方指定 | 调用方指定 | 附属的工作站结算入口 |
 
-炖锅现在传入方块位置；五参兼容构造器及未提供位置的调用方仍可返回 `null`。请始终对 `getLocation()` 做 null 判断。
+五参兼容构造器及未提供位置的调用方可返回 `null`，读取 `getLocation()` 时请判空。
 
 切菜板那处对锁很讲究：事件在方块实体监视器**内部构造**，以便快照到一致的状态，但被交回外层、在释放监视器 **之后**才派发，因此没有任何第三方监听器运行在那把锁之下。
 
@@ -696,23 +697,24 @@ public ProfessionCookingExperienceEvent(UUID playerId, String playerName, String
 
 ### 从自己的工作站触发
 
-无需直接构造：调用 API 会顺带掉落原版经验球（受炖锅经验配置控制）、发放已配置的 CE 技能 / 旧 raw AuraSkills 经验，然后替你 触发事件：
+在自己的工作站确认物品交付、扣除来源并提交该批次后调用一次。以下示例把该批次的基础经验交给 FD 按服主配置结算。不要在 `ProfessionCookingExperienceEvent` 监听器中再调用此方法，否则会再次触发同一个事件。
 
 ```java
-FarmersDelightApi.get().awardCraftingExperience(player, dropLocation, resultItem, xp, "keg");
+var fd = FarmersDelightApi.get();
+if (fd.isAvailable()) {
+    fd.awardCraftingExperience(player, dropLocation, resultItem, 2.0, "myaddon:oven");
+}
 ```
 
 签名为 `void awardCraftingExperience(Player player, Location location, ItemStack result, double baseExperience, String source)`。它会复制结果和位置，经验球在工作站区域生成，技能奖励及事件在玩家实体调度器执行。非有限或负数基数被拒绝，零基数仍会触发事件。
 
 ### 取消与线程
 
-不可取消——监听器运行时经验已经决定好了，在 API 那个触发点上甚至已经发放。
-
-厨锅和 API 事件在玩家实体调度器触发；炉灶、煎锅、砧板事件在工作站区域触发。不要据此假定当前线程拥有玩家或其他位置。
+事件不可取消。厨锅、结算 API 和手持煎锅在玩家实体调度器触发，炉灶、放置的煎锅和砧板在工作站区域触发。经验球由位置任务单独处理，事件触发时可能尚未生成。
 
 ### 示例
 
-摘自附属模板：
+以下监听器只记录基数。给它传入插件的 `getLogger()` 并注册一次即可。
 
 ```java
 import com.huidu.farmersdelight.api.event.ProfessionCookingExperienceEvent;
@@ -720,7 +722,14 @@ import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
 import org.bukkit.inventory.ItemStack;
 
+import java.util.logging.Logger;
+
 public final class CookingExperienceListener implements Listener {
+    private final Logger logger;
+
+    public CookingExperienceListener(Logger logger) {
+        this.logger = logger;
+    }
 
     @EventHandler
     public void onCookingExperience(ProfessionCookingExperienceEvent event) {
@@ -728,8 +737,8 @@ public final class CookingExperienceListener implements Listener {
         if (result == null) {
             return; // getResult() 是防御性克隆，可能为 null
         }
-        logger.fine(event.getPlayerName() + " earned " + event.getBaseExperience()
-                + " XP from " + event.getSource() + " -> " + result.getType());
+        logger.fine(event.getPlayerName() + " base XP=" + event.getBaseExperience()
+                + " from " + event.getSource() + " -> " + result.getType());
     }
 }
 ```

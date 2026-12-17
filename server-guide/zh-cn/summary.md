@@ -15,6 +15,7 @@ icon: grid-4
 * [安装](install.md)
 * [资源包](resource-pack.md)
 * [首要配置项](first-config.md)
+* [职业经验与技能经验](profession-xp.md)
 * [方块行为配置](block-behaviors.md)
 * [确认行为已加载](verifying.md)
 * [故障排查](troubleshooting.md)

@@ -11,7 +11,7 @@ icon: rocket
 
 它只负责把你从「下载好的 jar」带到「能跑的服务器」，再带你过一遍最可能动的设置。每页都会链到完整讲该主题的那一页：
 随包方块与物品定义见[方块行为配置](block-behaviors.md)，`config.yml` 见[首要配置项](first-config.md)，
-读控制台见[确认行为已加载](verifying.md)，升级对现有安装的影响见[迁移与升级](migration.md)。
+烹饪、采收和食用奖励见[职业经验与技能经验](profession-xp.md)，读控制台见[确认行为已加载](verifying.md)，升级对现有安装的影响见[迁移与升级](migration.md)。
 
 ## 按这个顺序读
 
@@ -19,11 +19,12 @@ icon: rocket
 2. **[安装](install.md)** —— 放 jar、首次启动、`/ce reload all`，再确认方块和物品都在。
 3. **[资源包](resource-pack.md)** —— CraftEngine 怎么发包，以及你真正会碰到的两种故障。
 4. **[首要配置项](first-config.md)** —— 大多数服主第一天会改的那几个 `config.yml` 设置，以及每项是干什么的。
-5. **[方块行为配置](block-behaviors.md)** —— CE 方块列表、标签及所有可配置的 FD 行为模式。
-6. **[确认行为已加载](verifying.md)** —— 怎么读一条 CraftEngine 行为报错：它是「某个方块配置写错了」的信号，不是崩溃。
-7. **[故障排查](troubleshooting.md)** —— 现象 → 原因 → 解决，外加日志在哪。
-8. **[性能排查与调节](performance.md)** —— 可重复的采样步骤、各预算的作用和取舍。
-9. **[迁移与升级](migration.md)** —— 全新安装或更新时哪些东西会带过来，以及为什么有些随包文件永远不会被覆盖。
+5. **[职业经验与技能经验](profession-xp.md)** —— 按取餐、破坏作物或食用食物配置奖励。
+6. **[方块行为配置](block-behaviors.md)** —— CE 方块列表、标签及所有可配置的 FD 行为模式。
+7. **[确认行为已加载](verifying.md)** —— 怎么读一条 CraftEngine 行为报错：它是「某个方块配置写错了」的信号，不是崩溃。
+8. **[故障排查](troubleshooting.md)** —— 现象 → 原因 → 解决，外加日志在哪。
+9. **[性能排查与调节](performance.md)** —— 可重复的采样步骤、各预算的作用和取舍。
+10. **[迁移与升级](migration.md)** —— 全新安装或更新时哪些东西会带过来，以及为什么有些随包文件永远不会被覆盖。
 
 ## 60 秒速览
 
