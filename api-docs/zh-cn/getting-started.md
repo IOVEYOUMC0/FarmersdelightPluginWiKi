@@ -10,116 +10,39 @@ FarmersDelight 是基于 CraftEngine 的 Paper / Folia 插件。附属（addon�
 
 本页讲的是构建配置、清单文件（`paper-plugin.yml`）的写法、`onEnable` 里该做什么，以及每个附属都应当装上的生命周期保护。
 
-## 只有 `com.huidu.farmersdelight.api.**` 是稳定接口
+## 使用公开 API 构建
 
-这个包以外的内容都是内部实现，可能在版本更新时变化且不提供兼容保证。`api` 包就是全部契约：
-它的签名只用 Bukkit 类型、JDK 类型、Adventure 类型和其它 `api` 类型，不会把内部实现泄漏到参数或返回值中。
+附属应使用 `com.huidu.farmersdelight.api.**`，其他包属于内部实现。高级兼容层 `api.compat.ce` 使用 CraftEngine 类型，编译时需要相应的 CE 类。模板目标为 Java 21，使用 `compileOnly` 引入 Paper 和 CraftEngine，并在 `settings.gradle.kts` 中加入 FD API。请勿把这些依赖打进附属 JAR。
 
-反过来说，编译期你只需要这一个 api jar。
+### 选对构建产物
 
-## 获取 api jar
+在 FD 仓库运行 `./gradlew build`，Windows 可用 `gradlew.bat build`。下表以 FD `1.1.0-beta.1` 为例，文件均位于 `build/libs/`。
 
-FarmersDelight 的构建里有一个 `apiJar` 任务，只打包 `com/huidu/farmersdelight/api/**`，不含任何内部实现， 也不是一个能运行的插件：
+| 产物 | 任务 | 用途 |
+| --- | --- | --- |
+| `farmersdelight-1.1.0-beta.1.jar` | `shadowJar` | 放入服务器 `plugins/` 的运行插件 |
+| `farmersdelight-plugin-1.1.0-beta.1-api.jar` | `apiJar` | 只含 API，供手动编译使用 |
+| `farmersdelight-plugin-1.1.0-beta.1.jar` | `pluginJar` | 只含 API，供 Gradle 依赖替换和 Maven 发布使用 |
 
-```bash
-# 在 FarmersDelight 仓库里执行
-./gradlew apiJar
-# -> build/libs/farmersdelight-plugin-1.0.4-api.jar
-```
+模块坐标为 `com.huidu.farmersdelight:farmersdelight-plugin:1.1.0-beta.1`。服务器只安装运行插件。两个 API 包都不含内部实现。
 
-同一个 jar 也作为该模块的主产物发布，坐标见下。也就是说无论走哪条通道，附属拿到的都是同一份产物。
+### 构建 FDAddonTemplate
 
-## 依赖这个 api
+每个仓库独立维护 `gradle/version.properties`。其中 `version` 填附属自己的语义化版本。`paper-plugin.yml` 中保留 `version: '${version}'`。构建脚本统一写入版本、构建号、发布渠道和提交短码。本地可传 `-PbuildNumber=142` 指定构建号。未提供编号且无 CI 编号时显示 `local`，提交号不可用时显示 `unknown`。
 
-这个 jar 不需要到处复制：按坐标声明依赖即可：
+1. **工作区开发**。将 FD 源码放在 `../FarmersDelight`，或传入 `-PfarmersDelightSource=../path/to/FarmersDelight`，然后在模板目录运行 `./gradlew build`。组合构建优先读取所选 FD 源码的 `gradle/version.properties`。验证当前 API 时选择 `1.1.0-beta.1` 源码。
+2. **独立模板**。没有本体源码时，模板获取 `farmersDelightRevision` 锁定的公开提交，核对完整 SHA，再将其加入组合构建。当前提交前缀为 `fb4301db`，属于已包含交付回执的早期 `1.0.4` 开发版。旧源码没有版本文件时，`farmersDelightApiVersion` 提供坐标中的版本号。调整源码锁定时要同时核对这两项。`./gradlew addonCheck` 也会使用所选源码中的 `tools/addon_testkit.py`。
+3. **离线或无 Git**。可解压 FD 源码后用 `-PfarmersDelightSource` 指定目录。使用 `--offline` 前需缓存 Gradle 发行包、插件及依赖。首次从远端获取源码需要 Git 与网络。
 
-```kotlin
-compileOnly("com.huidu.farmersdelight:farmersdelight-plugin:1.0.4")
-```
+模板在 `onLoad` 和 `onEnable` 两处探测 [API 修订号与能力](farmersdelight-api.md)，要求修订号至少为 4，同时具有 `compat-ce` 和 `item-delivery-receipts`。较早的修订 4 构建仍可能缺少对应方法。
 
-作用域用 `compileOnly`：运行时由真正的 FarmersDelight 插件提供实现。把 api jar shade 进自己的插件，只会多出 一份永远不会被用到的死类。
+### 其他硬依赖 FD 的附属
 
-这个坐标有两条解析通道，两条通道用的是同一个版本号，也就是你的附属对应的 FarmersDelight 版本——这里是 `1.0.4`。
-
-### 工作区 composite build
-
-当工作区存在 FarmersDelight 仓库检出（通常是同级的 `../FarmersDelight` 目录）时，构建会把它作为
-[composite build](https://docs.gradle.org/current/userguide/composite_builds.html) 包含进来，该坐标会被替换成
-那个检出的 `:apiJar` 产物。开发时应当走这条通道：离线可用，api 一改立刻生效，不需要发布任何东西。
-
-```kotlin
-// settings.gradle.kts
-rootProject.name = "fdaddontemplate"
-
-val farmersDelightCheckout = file("../FarmersDelight")
-if (farmersDelightCheckout.isDirectory) {
-    includeBuild(farmersDelightCheckout) {
-        name = "farmersdelight-plugin"
-    }
-}
-```
-
-### git 源码依赖
-
-没有这个检出时，同一个坐标改由 Gradle 的
-[源码依赖（source dependency）](https://docs.gradle.org/current/userguide/declaring_repositories.html#sec:declaring_source_dependencies)
-解析：Gradle 克隆 FarmersDelight 仓库，检出与所请求版本对应的 tag，构建它的 `apiJar`，再从那里解析产物。
-整条链路不经过任何 Maven 仓库，两条通道编译时用的都是同一份只含 api 的 jar。
-
-```kotlin
-// settings.gradle.kts
-sourceControl {
-    gitRepository(uri("https://github.com/IOVEYOUMC0/Farmersdelight-Plugin.git")) {
-        producesModule("com.huidu.farmersdelight:farmersdelight-plugin")
-    }
-}
-```
-
-这条通道需要网络，并且每个版本第一次解析时会先克隆一次，所以第一次 `build` 会明显比 composite build 慢。
-只有 FarmersDelight 仓库打了对应 tag 的版本才能这样请求，因此请让版本号跟你要对标的发行版保持一致。
-
-### 两条通道写在同一个脚本里
-
-常见的附属 `settings.gradle.kts` 会同时声明两条通道，并在检出存在时优先用检出：
-
-```kotlin
-val farmersDelightApiVersion = "1.0.4"
-val farmersDelightCheckout = file("../FarmersDelight")
-
-sourceControl {
-    gitRepository(uri("https://github.com/IOVEYOUMC0/Farmersdelight-Plugin.git")) {
-        producesModule("com.huidu.farmersdelight:farmersdelight-plugin")
-    }
-}
-
-if (farmersDelightCheckout.isDirectory) {
-    includeBuild(farmersDelightCheckout) {
-        name = "farmersdelight-plugin"
-    }
-}
-```
-
-依赖本身随后可以像普通坐标一样写在 `build.gradle.kts` 里。模板改成在 `settings.gradle.kts` 里加，是因为它想让
-版本号和通道声明放在同一处：
-
-```kotlin
-gradle.beforeProject {
-    afterEvaluate {
-        if (configurations.findByName("compileOnly") != null) {
-            dependencies.add("compileOnly", "com.huidu.farmersdelight:farmersdelight-plugin:$farmersDelightApiVersion")
-        }
-    }
-}
-```
-
-`libs/` 下不再放任何 jar，且该目录已被 git 忽略，以免有人再放回一份过期的副本。有测试的附属把同一个坐标
-也加到 `testImplementation`。
-
-附属都用 Java 21 和 `options.release.set(21)`，它们的 `compileOnly` CraftEngine 产物照旧从 Maven 取。
+BrewinAndChewin、BarbequesDelight、CrabbersDelight、EndsDelight 和 FruitsDelight 也会优先使用指定的 FD 源码。没有本地源码时，按设定的 API 版本先查 Maven Local，再尝试对应的公开 Git 标签。可在匹配的 FD 源码目录执行 `./gradlew publishToMavenLocal`。独立构建兼容性测试可以用 `-PfarmersDelightApiVersion=<版本>` 指定目标。Git 路径要求已有匹配标签。测试尚未打标签的预发布版时请使用本地源码或本地发布。VillagersDelight 只在运行时可选依赖 FD，可以独立构建。
 
 ## paper-plugin.yml
 
-把 CraftEngine 和 FarmersDelight 声明为必需的服务器依赖，而不是写 `depend` / `softdepend`。你的 `onEnable` 跑起来时，CraftEngine 必须已经定义好物品和方块，FarmersDelight 也必须已经建好 api 背后的各项服务：
+模板将 CraftEngine 和 FarmersDelight 声明为服务端必需依赖，以安排加载顺序。解析 CE 自定义物品仍需等到预热事件。
 
 ```yaml
 name: FDAddonTemplate
@@ -145,22 +68,22 @@ dependencies:
 
 `join-classpath: true` 表示你的插件自己解析该依赖的类（直接 import、`Class.forName`，或某个内置桥接代你这么做）。可选联动写在同一段里，用 `required: false`——BrewinAndChewin 就是这样写 `BreweryX` 的。
 
-关于这份文件，几点都来自正在跑的附属：
-
-* `folia-supported: true`：api 的调度封装本身是 Folia 感知的，所以把世界访问都走这些封装的附属，可以名正言顺地声明支持 Folia。
-* FDAddonTemplate 和 BrewinAndChewin 都**没有自己的命令**。重载由 FarmersDelight 驱动（`/fd reload all`），配方浏览也由它负责（`/fd recipe book`）。
+只有确认附属各项操作都遵循区域归属和调度要求后，才应声明 `folia-supported: true`。FD 提供 `/fd reload all` 和 `/fd recipe book`。模板另有仅玩家可用的 `/fdaddon-discover`，在开启配方发现后可解锁示例配方。
 
 ## onLoad
 
-有两件事必须放在 `onLoad`，赶在 CraftEngine 解析配置之前：
+在 CraftEngine 解析配置前检查 API、注册行为并释放资源。
 
 ```java
 @Override
 public void onLoad() {
-    // CraftEngine's own api — FarmersDelight does not bridge block-behavior registration.
-    if (BuiltInRegistries.BLOCK_BEHAVIOR_TYPE.getValue(Key.of(NS + ":example_block")) == null) {
-        BlockBehaviors.register(Key.of(NS + ":example_block"), ExampleBlockBehavior.FACTORY);
+    if (!TemplateApiProbe.supportsRequiredApi()) return;
+    configBootstrap = new ExampleConfigBootstrap(this);
+    Key id = Key.of(NS + ":example_block");
+    if (!ContentRegistration.isRegistered(id)) {
+        ContentRegistration.registerBlockBehavior(this, id, ExampleBlockBehavior.FACTORY);
     }
+
     // Copy bundled CraftEngine resources into plugins/CraftEngine/resources/<namespace>/.
     if (getConfig().getBoolean("craftengine-resources.auto-completion", true)) {
         CraftEngineResources.release(this, NS);
@@ -168,7 +91,7 @@ public void onLoad() {
 }
 ```
 
-自定义方块行为必须在 `blocks.yml` 被解析之前注册；你内置的 CraftEngine 资源也必须在 CraftEngine 扫描之前 落到磁盘上。方块行为注册走 CraftEngine，资源释放走 FarmersDelight 的公开 API。
+模板在 CE 解析 `blocks.yml` 前通过 `api.compat.ce.ContentRegistration` 注册方块行为。传入附属实例，FD 就能识别注册归属，并在附属停用时撤销相关登记。内置资源须在 CE 扫描命名空间前释放。
 
 两参数 `release(plugin, namespace)` 会安装新目录或现有目录中缺失的文件。三参数重载传入 `false` 时跳过已有目录，仍会初始化缺失的目录。部分旧构建传入 `false` 时会同时跳过这两种情况。附属配置关闭整个自动释放功能时，请按上例在调用前判断开关。
 
@@ -181,11 +104,15 @@ public void onLoad() {
 ```java
 @Override
 public void onEnable() {
+    if (configBootstrap == null || !TemplateApiProbe.supportsRequiredApi()) {
+        getServer().getPluginManager().disablePlugin(this);
+        return;
+    }
     saveDefaultConfig();
 
     // ALWAYS guard api use with isAvailable(): true only when FarmersDelight is present AND enabled.
     if (!FarmersDelightApi.get().isAvailable()) {
-        getLogger().warning("FarmersDelight not available; addon features disabled.");
+        getServer().getPluginManager().disablePlugin(this);
         return;
     }
 
@@ -201,7 +128,10 @@ public void onEnable() {
     heartbeat = FarmersDelightApi.get().runRepeating(this::onHeartbeat, 20L, 20L * 60L);
 
     // /fd debugtools integration. Safe even on a non-debug FarmersDelight build.
-    DebugToolRegistry.register(new ExampleDebugExtension(this));
+    var extension = new ExampleDebugExtension();
+    if (TemplateApiProbe.registerDebugExtension(extension)) {
+        debugExtension = extension;
+    }
 
     // Refuse PlugMan-style runtime management of this addon.
     getServer().getPluginManager().registerEvents(new PluginManagerGuard(getName()), this);
@@ -242,16 +172,20 @@ public final class ExampleReloadListener implements Listener {
 ```java
 @Override
 public void onDisable() {
+    if (configBootstrap == null) return;
     if (heartbeat != null) {
         heartbeat.cancel();
     }
-    if (FarmersDelightApi.get().isAvailable()) {
+    if (TemplateApiProbe.supportsRequiredApi() && FarmersDelightApi.get().isAvailable()) {
+        ContentRegistration.unregisterAll(this);
+        FarmersDelightApi.get().unregisterAddonBlockNamespace(NS);
         FarmersDelightApi.get().unregisterRecipeType(NS + ":example");
         FarmersDelightApi.get().unregisterCookingPotRecipe(NS + ":example_stew");
         FarmersDelightApi.get().unregisterCuttingBoardRecipe(NS + ":example_cut");
         CustomBuffRegistry.unregister(exampleBuff);
     }
-    DebugToolRegistry.unregister("example_block");
+    TemplateApiProbe.unregisterDebugExtension(debugExtension);
+    debugExtension = null;
 }
 ```
 
@@ -300,7 +234,7 @@ public final class PluginManagerGuard implements Listener {
 }
 ```
 
-你唯一会碰的成员是构造器——那两个 handler 之所以是 public，是 Bukkit 事件系统的要求，不是让你去调的。其余 一切（命令名集合、动作词集合、匹配逻辑、拒绝提示）都是 private。类是 `final`，并且**不带任何** `@ApiStatus` 注解——这点和 `FarmersDelightApi`、`ApiTask`、`DebugToolRegistry` 不同；反正它既没有可继承的东西，也没有可 实现的东西。
+你唯一会碰的成员是构造器——那两个 handler 之所以是 public，是 Bukkit 事件系统的要求，不是让你去调的。其余 一切（命令名集合、动作词集合、匹配逻辑、拒绝提示）都是 private。类是 `final`，并且**不带任何** `@ApiStatus` 注解——这点和 `FarmersDelightApi`、`DebugToolRegistry` 相同；反正它既没有可继承的东西，也没有可 实现的东西。
 
 `pluginName` 原样存一份用于拒绝提示，另外用 `Locale.ROOT` 转一次小写用于匹配。它没有判空——传 `null` 会在 构造器里抛 `NullPointerException`。老实用 `getName()`。
 

@@ -45,14 +45,14 @@ debug 构建可以在小范围手动制造测试负载：
 ```text
 /fd debugtools profile serialization 600
 /fd debugtools stop
-/fd stats
+/fd stats details
 ```
 
 需要 debug 构建和 `farmersdelight.admin`；普通构建可用 `/fd stats profile 600 serialization`。debug 入口默认 600 tick，允许 20-12000 tick。采样器全服只运行一个会话，记录各区域真实调用，不按发起玩家筛选。
 
 四类结果是实时容器保存、物品 NBT 编码、已接入保存锁的获取耗时和关闭快照的 holder 查询；输出调用数、平均、P95、最大和累计耗时。保存入口覆盖 FD、BAC、CAB、BBQD；停放标签直接写回不进入实时保存计时。物品编码也可能发生在打包等其它已接入路径，锁获取不覆盖外层早已持有的锁。
 
-正常操作并等待自动保存即可；打开 GUI 本身不保证触发持久化。窗口内没有执行的路径显示零调用，需要时延长采样。命令不主动保存、卸载或重载区块，不改库存。停止后仍可用 `/fd stats` 查看结果。各行会嵌套，不能相加为 MSPT，也不包含 CE 整个区块编码、压缩及磁盘写入；配合 spark 定位调用栈和 GC。
+正常操作并等待自动保存即可；打开 GUI 本身不保证触发持久化。详情会隐藏没有记录到调用的功能行，需要时延长采样。命令不主动保存、卸载或重载区块，不改库存。停止后可用 `/fd stats details` 查看上一轮结果。各行会嵌套，不能相加为 MSPT，也不包含 CE 整个区块编码、压缩及磁盘写入；配合 spark 定位调用栈和 GC。
 
 ## 前提：只有 debug 构建才会真的跑
 
@@ -78,33 +78,39 @@ debug 构建可以在小范围手动制造测试负载：
 ```java
 package com.huidu.farmersdelight.api.util;
 
-@ApiStatus.NonExtendable
 public final class DebugToolRegistry {
 
     public static void register(DebugToolExtension extension);
+    public static boolean registerIfAbsent(DebugToolExtension extension);
     public static void unregister(String name);
+    public static void unregister(String name, DebugToolExtension extension);
     @Nullable public static DebugToolExtension find(String name);
     public static Collection<String> registeredNames();
     public static Collection<DebugToolExtension> all();
 }
 ```
 
-一个静态、进程级的 `ConcurrentHashMap`，键是小写后的扩展名。几点说明：
+扩展名不区分大小写。优先用 `registerIfAbsent` 防止替换已有扩展，注册成功后才保存实例。停用时用同一个实例调用 `unregister(name, extension)`，避免注销后来接管该 ID 的其他扩展。旧接口 `register` 会替换同名扩展，`unregister(name)` 会无条件移除同名项。
 
-* `register` 幂等——同名重复注册会替换掉前一个。`extension` 为 `null`、或其 `name()` 为 `null` 时忽略。
-* `unregister(name)` 必须在你的 `onDisable` 里调用。这张表是静态的，活得比你的插件类加载器久；留下陈旧 条目就等于让一个已经拆掉的 manager 一直可达，并在下一次 `/fd debugtools` 时被调用。
-* `find` 对未知或 `null` 的名字返回 `null`。`registeredNames()` 与 `all()` 返回不可修改视图；命令的 Tab 补全会按声明能力筛选扩展。
+`find` 查不到时返回 `null`。`registeredNames()` 与 `all()` 返回只读视图。普通版统计指令会列出注册的扩展 ID，无需实现调试放置或激活。下例面向当前 API，兼容旧构建时可参考 [FDAddonTemplate](getting-started.md) 对这些可选重载的探测。
 
 ```java
+private ExampleDebugExtension registered;
+
 @Override
 public void onEnable() {
-    // ...
-    DebugToolRegistry.register(new ExampleDebugExtension(this));
+    var extension = new ExampleDebugExtension();
+    if (DebugToolRegistry.registerIfAbsent(extension)) {
+        registered = extension;
+    }
 }
 
 @Override
 public void onDisable() {
-    DebugToolRegistry.unregister("example_block");
+    if (registered != null) {
+        DebugToolRegistry.unregister(registered.name(), registered);
+        registered = null;
+    }
 }
 ```
 
@@ -156,7 +162,7 @@ public interface DebugToolExtension {
 /fd debugtools place keg 64 2 3
 ```
 
-它同时用于 Tab 补全，以及作为 `/fd stats addon <name>` 里的扩展名。`DebugToolRegistry` 注册时会把它转小写，所以直接返回小写形式 以免混淆。
+它同时用于 Tab 补全，以及作为 `/fd stats addon <name>` 里的扩展名。`DebugToolRegistry` 注册时会转为小写。使用符合 `[a-z0-9_.:-]+` 的 ID，统计命令才能安全调用。
 
 ### `int place(Player player, Location origin, int count, int spacing, int layers, UndoSink undo)`
 
@@ -182,7 +188,7 @@ public int place(Player player, Location origin, int count, int spacing, int lay
     if (player == null || origin == null || origin.getWorld() == null) return 0;
     BlockDefinition kegBlock = CraftEngineBlocks.byId(KEG_BLOCK);
     if (kegBlock == null) {
-        player.sendMessage("§c[BAC] keg block not registered with CraftEngine.");
+        player.sendMessage(MiniMessage.miniMessage().deserialize(BrewinLang.get("brewinandchewin.debug.keg_unavailable")));
         return 0;
     }
 
@@ -221,16 +227,16 @@ public int place(Player player, Location origin, int count, int spacing, int lay
 
 ### `List<String> status(Player player)`
 
-可选，默认返回空列表。由主插件**常驻**的子命令 `/fd stats addon <name>` 触发（`/fd stats` 总览会把每个已注册扩展显示为可点击的名字，点进去即查看对应状态行），因此在发布构建上同样会被调用。每条返回一行，通过把 `{line}` 占位填进翻译键 `command.stats_addon_line` 发送给玩家（`{name}` 为扩展名），自身不带前缀。
+可选，默认返回空列表。玩家管理员和控制台都可用 `/fd stats addon [--page=N]` 列出已注册的扩展 ID。只有玩家执行 `/fd stats addon <name> [页码]` 时才会调用 `status(player)`，普通构建也可用。每条结果占一行，每页 7 行。翻页时可能再次调用，请保持查询轻量、只读。没有统计入口不代表附属不兼容。见[版本诊断](../../server-guide/zh-cn/commands.md)。
 
 ```java
 @Override
 public List<String> status(Player player) {
-    return List.of("tracked example_blocks (debug-placed): " + placed.size());
+    return List.of(AddonLang.get("fdaddon.debug.placed", "count", placed.size()));
 }
 ```
 
-发送时这一行会作为 `{line}` 替换进 `command.stats_addon_line` 模板，所以不要在行里放字面的 `{line}` 或 `{name}`——它们会被当作替换占位；想带前缀/颜色就写在这一行里，或改那个翻译键。
+FD 会先解析 `command.stats_addon_line` 语言模板，再把状态行当作普通文本填入 `{line}`。模板还可以用 `{name}` 显示扩展 ID。颜色请放在语言模板里。扩展应按玩家语言返回文本，并避免包含凭据、玩家隐私或服务器路径。
 
 返回 `null` 是被容忍的（等同于"没有行"），但文档化的退出方式是返回空列表。
 

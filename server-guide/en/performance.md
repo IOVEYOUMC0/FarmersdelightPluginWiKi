@@ -10,9 +10,9 @@ Identify the expensive feature before changing its settings. `performance.warnin
 
 ## Run a comparable profile
 
-1. Record Paper/Folia, Minecraft, CE, FD and addon versions, player counts, loaded stations and stations actually cooking. On Folia, also record whether stations share one region or span several regions.
+1. Save the [`/fd version` report](commands.md) and record player counts, loaded stations and stations actually cooking. On Folia, also record whether stations share one region or span several regions.
 2. Wait for chunk recovery, recipe registration and the *Content ready* message. Observe idle stations, normal cooking and dense automation separately. Distinguish the first recipe-book open from later opens.
-3. With `farmersdelight.admin`, run `/fd stats profile 600 all`, about 30 seconds at normal TPS. Use `/fd stats` afterward. Feature selectors and sample limits are documented in [Profile individual features](troubleshooting.md#profile-individual-features).
+3. Use a player or the console with `farmersdelight.command` and `farmersdelight.admin`. Run `/fd stats profile 600 all`, about 30 seconds at normal TPS. Check `/fd stats` for progress and `/fd stats details [page]` for results. Feature selectors and sample limits are documented in [Profile individual features](troubleshooting.md#profile-individual-features).
 4. Use the server's spark profiler to inspect executing-thread call stacks, allocations/GC and MSPT. On Folia, inspect busy region threads as well as the global scheduler.
 5. Repeat three times with the same load. Change one setting and repeat the measurements. Compare maximum time and P95, and check serving throughput, hopper pacing and displays.
 
@@ -23,14 +23,14 @@ Feature timings include callees and cannot simply be added together. They measur
 ```text
 /fd debugtools profile serialization 600
 /fd debugtools stop
-/fd stats
+/fd stats details
 ```
 
 Requires a debug build and `farmersdelight.admin`; release builds can use `/fd stats profile 600 serialization`. The debug entry defaults to 600 ticks and accepts 20-12000. Only one server-wide session runs at a time, capturing executing calls across regions rather than filtering by the initiating player.
 
 Results cover live container saves, item NBT encoding, instrumented save-lock acquisition and holder queries with snapshots disabled. Rows show calls, average, P95, maximum and total time. Save hooks cover FD, BAC, CAB and BBQD; parked-tag passthrough skips live-save timing. Encoding can also occur in other instrumented paths such as item packing; lock timings exclude an outer lock already held by the caller.
 
-Operate normally and wait for autosave; opening a GUI does not guarantee persistence. Zero calls mean the path did not execute in the window, so extend the duration if needed. No save, chunk unload or reload is forced, and inventory contents are unchanged. `/fd stats` retains results after stopping. Nested rows are not additive MSPT and exclude whole CE chunk encoding, compression and disk writes. Use spark alongside these measurements for call stacks and GC.
+Operate normally and wait for autosave; opening a GUI does not guarantee persistence. The details panel hides rows with no recorded calls. Extend the sample if needed. No save, chunk unload or reload is forced, and inventory contents are unchanged. Use `/fd stats details` to review the last sample after stopping. Nested rows are not additive MSPT and exclude whole CE chunk encoding, compression and disk writes. Use spark alongside these measurements for call stacks and GC.
 
 ## Budget effects and tradeoffs
 

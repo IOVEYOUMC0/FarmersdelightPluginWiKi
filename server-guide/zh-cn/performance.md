@@ -10,9 +10,9 @@ icon: gauge
 
 ## 做一次可比较的采样
 
-1. 记录 Paper/Folia、Minecraft、CE、FD 与附属版本，以及玩家数、已加载工作站数、正在烹饪的数量。Folia 还要记录这些工作站集中在一个区域还是分散在多个区域。
+1. 保存 [`/fd version` 诊断信息](commands.md)，记录玩家数、已加载工作站数和正在烹饪的数量。Folia 还要记录这些工作站集中在一个区域还是分散在多个区域。
 2. 等区块恢复和配方注册完成，确认控制台出现 *Content ready*。分别观察空闲、正常烹饪和密集自动化；测试首次打开配方书时，区分第一次与之后的打开。
-3. 玩家持有 `farmersdelight.admin` 权限时执行 `/fd stats profile 600 all`，正常 TPS 下约 30 秒。结束后用 `/fd stats` 查看结果；功能参数和统计上限见[按功能采样性能](troubleshooting.md#按功能采样性能)。
+3. 持有 `farmersdelight.command` 和 `farmersdelight.admin` 的玩家或控制台执行 `/fd stats profile 600 all`，正常 TPS 下约 30 秒。用 `/fd stats` 查进度，`/fd stats details [页码]` 查结果。功能参数和统计上限见[按功能采样性能](troubleshooting.md#按功能采样性能)。
 4. 用服务端的 spark 同时观察实际执行线程的调用栈、分配/GC 和 MSPT。Folia 应查看繁忙的区域线程，不能只看全局调度线程。
 5. 相同负载重复三次，再只改一个参数，用同样步骤复测。比较每次的最大耗时与 P95，也检查出餐速度、漏斗节奏和显示是否正常。
 
@@ -23,14 +23,14 @@ icon: gauge
 ```text
 /fd debugtools profile serialization 600
 /fd debugtools stop
-/fd stats
+/fd stats details
 ```
 
 需要 debug 构建和 `farmersdelight.admin`；普通构建可用 `/fd stats profile 600 serialization`。debug 入口默认 600 tick，允许 20-12000 tick。采样器全服只运行一个会话，记录各区域真实调用，不按发起玩家筛选。
 
 四类结果是实时容器保存、物品 NBT 编码、已接入保存锁的获取耗时和关闭快照的 holder 查询；输出调用数、平均、P95、最大和累计耗时。保存入口覆盖 FD、BAC、CAB、BBQD；停放标签直接写回不进入实时保存计时。物品编码也可能发生在打包等其它已接入路径，锁获取不覆盖外层早已持有的锁。
 
-正常操作并等待自动保存即可；打开 GUI 本身不保证触发持久化。窗口内没有执行的路径显示零调用，需要时延长采样。命令不主动保存、卸载或重载区块，不改库存。停止后仍可用 `/fd stats` 查看结果。各行会嵌套，不能相加为 MSPT，也不包含 CE 整个区块编码、压缩及磁盘写入；配合 spark 定位调用栈和 GC。
+正常操作并等待自动保存即可；打开 GUI 本身不保证触发持久化。详情会隐藏没有记录到调用的功能行，需要时延长采样。命令不主动保存、卸载或重载区块，不改库存。停止后可用 `/fd stats details` 查看上一轮结果。各行会嵌套，不能相加为 MSPT，也不包含 CE 整个区块编码、压缩及磁盘写入；配合 spark 定位调用栈和 GC。
 
 ## 预算的作用与取舍
 

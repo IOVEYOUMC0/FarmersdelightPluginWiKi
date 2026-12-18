@@ -1,0 +1,89 @@
+[English](../en/commands.md)
+
+# 指令、权限与版本诊断
+
+本页适用于 FarmersDelight `1.1.0-beta.1` 开发版。`/fd` 是 `/farmersdelight` 的别名。直接输入 `/fd`、`/fd help` 或 `/fd ?` 可以按用途查看当前有权使用且已启用的指令。鼠标悬停查看参数、示例、别名及权限。点击查询项会直接打开面板，修改数据或需要补参数的操作会先填入聊天框。控制台可直接阅读文本和命令。
+
+## 权限速查
+
+所有 FD 指令都需要 `farmersdelight.command`，默认授予所有玩家。下表列出额外要求。`farmersdelight.command.recipe` 默认开放，`farmersdelight.admin` 和 `farmersdelight.command.recipe.discovery` 默认只授予管理员。自定义权限组要保留父级入口权限。
+
+| 用途 | 指令 | 额外权限 |
+| --- | --- | --- |
+| 帮助与基础版本 | `/fd help`、`/fd version` 或 `/fd ver` | 无 |
+| 版本详情与诊断 | `/fd version [页码]` | `farmersdelight.admin` |
+| 查看配方 | `/fd recipe [类型]`，别名 `recipes` | `farmersdelight.command.recipe`，仅玩家 |
+| 配方编辑器 | `/fd recipe edit <类型> [ID] [分组]` | 配方权限和 `farmersdelight.admin`，仅玩家，需启用编辑器 |
+| 管理配方发现 | `/fd recipe discovery …` | 配方权限，另需 `farmersdelight.command.recipe.discovery` 或 `farmersdelight.admin` |
+| 状态效果 | `/fd buff …`，别名 `effect` | `farmersdelight.admin`，需启用状态效果系统 |
+| 运行统计 | `/fd stats …`，别名 `perf` | `farmersdelight.admin` |
+| 维护 | `/fd reload [目标]`、`/fd cleanup` | `farmersdelight.admin` |
+| 测试工具 | `/fd debugtools …` | `farmersdelight.admin`，仅调试构建 |
+
+## 反馈问题时先查版本
+
+1. 输入 `/fd version`。普通玩家能看到插件版本和发布渠道。管理员还能看到构建编号、提交短码、API 修订号、Minecraft、服务端、Java、实际 CraftEngine 版本和最低要求（本构建为 `26.8.2`）。
+2. 将鼠标移到插件名上查看「兼容性」。缺少接口时会直接在列表里标出。控制台会在每个插件后面列出兼容性。页码从 1 开始，例如 `/fd ver 2`。控制台省略页码时列出所有行。
+3. 玩家管理员点击「复制诊断信息」后，把纯文本、复现步骤和预期结果粘贴到反馈中。控制台管理员可直接复制版本输出。`local` 表示没有指定构建号，`unknown` 表示字段不可用或不适合复制。诊断按钮只汇总固定的构建、环境和插件字段。请单独检查准备附加的日志，去掉地址、玩家信息和凭据。
+
+**如何理解附属状态**
+
+- **已启用附属** 只统计向 FD 注册了内容、配方类型、状态效果或统计功能的插件。一个插件有多项注册也只算一次。
+- **关联插件** 包括声明依赖 FD、但没有检测到注册的插件。VillagersDelight 成功注册村民收割统计后会列在「已启用附属」中。
+- **未启用** 只列出服务端仍可识别的插件。若找不到某个插件，先查看启动日志。
+- **兼容性** 只检查已知附属需要的 FD 接口。「正常」表示接口齐全，「缺少接口」表示至少一项要求未满足。「未知」表示暂时无法判断，第三方插件和独立运行的附属都可能显示这一项。
+- 附属可独立选择版本号。判断兼容性请查看[各附属的 API 要求](../../api-docs/zh-cn/farmersdelight-api.md)和实际能力。没有统计入口的附属仍可正常运行。
+
+## 运行统计
+
+`/fd stats` 用于排查运行状态和性能。要在计分板上显示玩家取餐份数、全服果酱产量等累计数据，见[玩法统计与占位符](statistics.md)。
+
+`/fd stats` 显示活跃方块、当前世界厨锅、待加入和待移除数量、异步任务与采样状态。控制台的当前世界一项显示不适用。采样分为未启动、进行中和已有结果。玩家默认每页 7 行，控制台不指定页码时输出全部。
+
+| 指令 | 用途 |
+| --- | --- |
+| `/fd stats details [页码]` | 查看调度、异步任务、已采样功能和厨锅热点等数据 |
+| `/fd stats profile [tick数] [功能]` | 玩家或控制台启动全服采样。默认 `200 all`，一次只能运行一轮 |
+| `/fd stats addon [--page=N]` | 列出已注册的统计扩展 ID，玩家可点击查看 |
+| `/fd stats addon <ID> [页码]` | 读取指定扩展的状态，仅玩家。例如安装 BAC 并注册酒桶扩展后可用 `/fd stats addon keg` |
+
+`status` 打开总览，`detail`、`sample`、`addons` 分别对应 `details`、`profile`、`addon`。功能耗时可能重叠，不能直接相加得到 MSPT。见[性能采样与调节](performance.md)。
+
+## 配方与解锁
+
+`/fd recipe` 打开配方界面。可以指定 `cooking_pot`、`cutting_board`、`special`、`book` 或附属配方类型。短名冲突时用包含命名空间的完整 ID。`pot`、`cookingpot` 对应厨锅，`board`、`cuttingboard` 对应砧板，`special_recipes` 对应特殊配方。`addon`、`addons`、`recipebook` 也可打开附属配方书。
+
+```text
+/fd recipe discovery status [玩家] [--page=N]
+/fd recipe discovery list [类型] [玩家] [--page=N]
+/fd recipe discovery unlock <类型> <配方ID或all> [玩家]
+/fd recipe discovery lock <类型> <配方ID或all> [玩家]
+/fd recipe discovery unlock all [玩家]
+/fd recipe discovery lock all [玩家]
+```
+
+`status` 按类型汇总，玩家可点击一行查看已解锁列表。`list` 默认查厨锅。目标可用在线玩家名、已有缓存的玩家名或 UUID。玩家省略目标时查自己，控制台须指定目标。`unlock` 和 `lock` 分别解锁和重新锁定，回执区分实际变更和跳过。关闭配方发现后命令仍会写入进度，重新启用后才影响玩家。
+
+## 状态效果
+
+```text
+/fd buff list [页码]
+/fd buff give <玩家> <效果ID> [秒数] [等级]
+/fd buff clear <玩家> [效果ID]
+```
+
+例如 `/fd buff give @s farmersdelight:comfort 100 1` 给自己 1 分 40 秒的舒适 I。默认 30 秒、I 级。`add` 和 `grant` 等同于 `give`，`remove` 等同于 `clear`。省略清除目标的效果 ID 会清除该玩家的所有 FD 注册效果。
+
+目标可以是在线玩家、`@a`（所有在线玩家）或 `@s`、`@p`（均为执行命令的玩家）。悬停查看完整 ID，点击列表项可预填给予指令。批量回执区分成功、失败和跳过的玩家，清除时另计实际移除的效果数。
+
+## 调整颜色与升级语言文件
+
+在 `plugins/FarmersDelight/lang/zh_cn.yml` 或 `en_us.yml` 中编辑 `general.prefix` 和 `command.*`，执行 `/fd reload lang` 应用。保留 `{prefix}`、`{player}` 等占位符。MiniMessage 颜色写在语言模板里，命令参数按普通文本填入。升级时 FD 对需要改写的语言文件做备份，补充缺失键并更新能识别的旧默认值，保留已编辑的译文。自定义消息缺少新字段时，可对照随包语言文件补上。
+
+## 重载与清理
+
+`/fd reload` 默认只重载 `config`。目标还有 `gui`、`lang`、`recipes`、`advancements`、`loot`、`enchant`、`damage`、`tags` 和 `all`。`recipes` 与 `all` 会等待配方发布结果。悬停查看耗时详情，控制台直接显示。若提示正在重载或冷却，请等本轮结束后再试。CE 资源包更新和替换 JAR 的操作见[故障排查](troubleshooting.md)。
+
+`/fd cleanup` 会清除失去归属的代理展示，并通知附属执行清理。执行前确认确实需要清理，完成后查看本体和附属各自报告的数量。
+
+VillagersDelight 独立提供 `/vd`（`/villagersdelight`）和 `/vd help`。`/vd reload` 需要 `villagersdelight.reload`，`/vd inv [村民UUID]` 需要 `villagersdelight.inventory` 且仅玩家可用。两项权限默认授予管理员。省略 UUID 时选取面向的村民。

@@ -3,7 +3,7 @@
 # FarmersDelightApi — the entry point
 
 `com.huidu.farmersdelight.api.FarmersDelightApi` is the single addon-facing entry point. It is
-`@ApiStatus.NonExtendable`, `final`, has a private constructor, and is obtained through a static accessor:
+`final`, has a private constructor, and is obtained through a static accessor:
 
 ```java
 FarmersDelightApi api = FarmersDelightApi.get();
@@ -21,13 +21,11 @@ mechanical, not semantic — just match the signature you are calling.
 
 ### `boolean isAvailable()`
 
-True when the FarmersDelight plugin instance exists and its internal enabled flag is set. Every addon call
-into the api should be guarded with it. FDAddonTemplate and ExpandedDelight both open `onEnable` with the
-check, immediately after `saveDefaultConfig()`:
+Returns true when FarmersDelight has an enabled plugin instance. Probe required API features before referencing their classes in `onLoad`. In `onEnable`, check again and verify `isAvailable()` before calling runtime services. For a required integration, disable your plugin if the check fails.
 
 ```java
 if (!FarmersDelightApi.get().isAvailable()) {
-    getLogger().warning("FarmersDelight not available; addon features disabled.");
+    getServer().getPluginManager().disablePlugin(this);
     return;
 }
 ```
@@ -67,21 +65,20 @@ own `onEnable`. Gate on `isAvailable()` before calling any of them.
 
 ## Versioning the surface
 
-FarmersDelight's plugin version tracks content. The **api version** tracks the surface you compile against,
-and they move independently — never gate an integration on the plugin version string.
+The plugin version follows SemVer. The development build is **`1.1.0-beta.1`**. The major number covers breaking changes, the minor number covers compatible features and public API additions, and the patch number covers compatible fixes. A prerelease uses `-alpha.N`, `-beta.N` or `-rc.N`. Build number and commit are separate metadata. Admins can inspect them with [`/fd version`](../../server-guide/en/commands.md).
 
 ### `int apiVersion()`
 
-Returns the api surface revision of the running build. The documented bump policy: monotonic, `+1` on every
-release that *adds* to the addon-facing surface (a new api class, method, event or feature id), never
-decremented, never reused, and never bumped for internal refactors. Removals and incompatible changes are not
-made under this scheme at all, so an addon compiled against revision N keeps compiling and linking against
-every revision greater than N.
+The current FD API revision is **4**. A revision is a broad compatibility check. Several plugin versions can share a revision while exposing different features. Call `hasFeature` for each capability you rely on, including when running against a fork.
 
-The current value is **4**. Revision 4 is shared by FarmersDelight **1.0.2–1.0.4**: it added the async editor contract (`api.recipe.AsyncRecipeEditor`), and the unreleased 1.0.4 development tree keeps its additive surfaces under revision 4 — the feature ids `tags`, `container-gui`, `recipe-editor`, `config-helpers`, `text` and `advancements`, the `meal-consumed-event` and `station-events` ids, the `isOwnedByCurrentRegion(Entity)` / `isOwnedByCurrentRegion(Location)` predicates, and the `packed-storage`, `warning-throttle`, `key-locks`, `neutral-content`, `rule-registry` and `compat-ce` api areas. Revision 3 added `api.visual.DisplayGroup` (a group that holds packet displays and declares them live for the cleanup sweep) and `api.block.HeatSources` (per-plugin heat-source declarations, replayed after a reload). Revision 1 was the first to expose `apiVersion()` itself. On a build older than that the
-method does not exist, so the call throws `NoSuchMethodError` — catch it and treat it as revision 0:
+| Plugin version | API revision | Status |
+| --- | --- | --- |
+| `1.0.0` and `1.0.1` | 2 | Published versions |
+| `1.0.2` and `1.0.3` | 4 | Published versions. `1.0.2` introduced `AsyncRecipeEditor` |
+| `1.0.4` | 4 | Earlier unreleased development line. Its feature set varies by commit |
+| `1.1.0-beta.1` | 4 | Current prerelease. Check features for HUD metadata, particles, delivery receipts and region scheduling |
 
-Published revision history: 1.0.0 and 1.0.1 both returned **2**; 1.0.2, 1.0.3 and the unreleased 1.0.4 tree return **4**. Additions landed without a bump in 1.0.1, 1.0.3 and the 1.0.4 development tree, so do not infer a missing revision from a gap in that sequence; only the revisions listed here were ever published.
+Revision 3 introduced `DisplayGroup` and `HeatSources` during development. Revision 1 introduced `apiVersion()`. Neither gap implies a missing published plugin version. For older builds without `apiVersion()`, handle `NoSuchMethodError` as revision 0.
 
 ```java
 int version;
@@ -123,6 +120,12 @@ The complete set answered by the current build:
 | `cooking-experience-location` | `ProfessionCookingExperienceEvent` carries the station location |
 | `knife-drop-rules` | Knife extra-drop rule registration (`FarmersDelightKnifeDrops`) |
 | `compat-util` | `com.huidu.farmersdelight.api.util` cross-version compatibility helpers |
+| `runtime-stats` | `FarmersDelightRuntimeStats` provides runtime metrics, profiling, per-world pot counts and displays |
+| `gameplay-stats` | `FarmersDelightStatistics` provides optional player and global counters, rankings and addon registration |
+| `stats-batch` | Read multiple player or global totals in one snapshot |
+| `stats-catalog` | Inspect metric descriptions, register custom metrics and register global counters together |
+| `stats-change-event` | Listen for accepted increments via `StatisticChangeEvent` |
+| `stats-cached-top` | Poll a leaderboard snapshot with `cachedTop` |
 | `debug-tools` | Debug tool extension hooks for `/fd debugtools` |
 | `villager-trades` | Runtime villager / wandering-trader trade registration (`FarmersDelightVillagerTrades`) |
 | `villager-trades-options` | Two-ingredient trades and merchant flags through `TradeOptions` (`experienceReward`, `ignoreDiscounts`, `demand`) |
@@ -146,9 +149,21 @@ The complete set answered by the current build:
 | `rule-registry` | Registerable station/crop rules and recipe conditions (`api.rule`) |
 | `compat-ce` | CraftEngine-pinned advanced access (`api.compat.ce`); not part of the neutral contract |
 
-The `neutral-content`, `rule-registry` and `compat-ce` ids are present in the unreleased 1.0.4
-development tree. `apiVersion()` remains **4** by the owner's 2026-11-15 decision; those additions are
-tracked by feature ids instead of a revision bump.
+### Current addon requirements
+
+These are development versions. The five FD-dependent addons target the `1.1.0-beta.1` API artifact. Their shared minimum runtime check is **API revision 4 or higher**, `compat-ce` and `item-delivery-receipts`. Check all three before using the corresponding methods.
+
+| Addon | Version | Runtime FD requirement |
+| --- | --- | --- |
+| BrewinAndChewin | `1.1.0-beta.1` | Shared minimum |
+| CrabbersDelight | `1.0.3-beta.1` | Shared minimum |
+| FruitsDelight | `0.1.0-alpha.1` | Shared minimum |
+| BarbequesDelight | `1.0.3-beta.1` | Shared minimum plus `region-task-settlement` |
+| EndsDelight | `1.0.5-beta.1` | Shared minimum plus `region-task-settlement` |
+| VillagersDelight | `0.2.0-beta.1` | Optional FD dependency. CraftEngine is required |
+| FDAddonTemplate | `1.2.0` | Shared minimum. See [source pin and local builds](getting-started.md) |
+
+A successful feature probe confirms the required FD API surface. Operators still need compatible CraftEngine, server and Java builds. An addon can expose zero or several stats providers. Use `/fd stats addon` to inspect their IDs.
 
 **Single build.** The recipe editor, the recipe-to-recipe jumps and handheld skillet cooking are all part of
 the same source tree. Each of the three still obeys its operator switch (`config.yml: recipe-editor.enabled`,
@@ -174,6 +189,85 @@ CraftEngine on its compile classpath (the addon templates already declare it, wi
 `api.util.CeItemInterop` (CraftEngine item to Bukkit stack) and `api.pack.AddonPackSections`
 (pack-section parser base class). Everything else in `com.huidu.farmersdelight.api` avoids CraftEngine
 types in its public signatures.
+
+## Runtime and gameplay statistics
+
+Both classes are in `com.huidu.farmersdelight.api.statistics`. Check each feature after FD enables. Older revision 4 builds may lack both classes. If supporting them, isolate references to new types in a class loaded after the feature check.
+
+### Runtime snapshots
+
+```java
+if (FarmersDelightApi.get().hasFeature("runtime-stats")) {
+    FarmersDelightRuntimeStats.overview().ifPresent(snapshot ->
+        getLogger().info("Active blocks " + snapshot.activeBlocks()
+                + ", queued tasks " + snapshot.async().queued()));
+}
+```
+
+Use `overview()` for polling. Queue depth and active counts are observed independently. Running tasks are an estimate. `cookingPots(worldId)` counts tracked pots only, so an unloaded world can report zero. `displays()` gives virtual display and packet counters. Unavailable providers return empty optionals.
+
+Request `profile()` on demand to read the current or last sample. It never starts profiling. States are `IDLE`, `RECORDING` and `COMPLETE`. Timings are in nanoseconds. P50, P95 and P99 cover up to the last 4,096 calls. Dispatch and feature timings can overlap. Adding them does not give MSPT.
+
+### Cumulative counts and leaderboards
+
+```java
+var stats = FarmersDelightStatistics.get();
+if (stats.enabled()) {
+    String taken = "farmersdelight:cooking_pot_taken";
+    stats.getAsync(playerId, taken).thenAccept(total -> getLogger().info("Meals taken " + total));
+    stats.getGlobalAsync("farmersdelight:cooking_pot").thenAccept(total ->
+        getLogger().info("Total produced " + total));
+    stats.top(taken, 10).thenAccept(rows -> rows.forEach((id, amount) ->
+        getLogger().info(id + " " + amount)));
+}
+```
+
+Use a UUID for `playerId`, including offline players. Synchronous `get(playerId, key)` and `getGlobal(key)` return `OptionalLong`. Cache misses request loading and can return empty. Disabled statistics, invalid keys and unsupported scopes return empty too. Use asynchronous queries for a definite answer and handle exceptional completion. Avoid `join()` on game or storage threads. Hot reads may complete inline. Cold query callbacks run separately from the SQLite writer. Schedule player and world access on the corresponding owner.
+
+`keys()` lists built-in and registered metrics. `supportsPlayers(key)` checks attribution. `ready()` indicates storage initialization. Individual values can still be cold. Add an optional detail after the key, e.g. `getAsync(playerId, taken, "farmersdelight:beef_stew")` or `top(taken, "farmersdelight:beef_stew", 10)`. Rankings return up to 100 players by descending count with ties ordered by UUID text. Requests for the same metric and detail share a ranking. After a relevant player increment, the next `top` flushes pending changes and queries again. See [Gameplay statistics and placeholders](../../server-guide/en/statistics.md) for scopes and units.
+
+### Batch reads and metric descriptions
+
+Check each feature with `hasFeature`. Use `stats-batch` for a group of totals and `stats-cached-top` for a display snapshot.
+
+```java
+var stats = FarmersDelightStatistics.get();
+var keys = java.util.List.of("farmersdelight:cooking_pot_taken", "farmersdelight:food_consumed");
+stats.getManyAsync(playerId, keys).thenAccept(values -> getLogger().info(values.toString()));
+stats.getGlobalManyAsync(keys).thenAccept(values -> getLogger().info(values.toString()));
+var ranking = stats.cachedTop(keys.getFirst(), "");
+```
+
+Pass up to 64 keys including duplicates. The immutable map preserves first occurrence order and contains totals only. Unknown keys, global-only keys in player requests and oversized batches fail the whole request. On a miss, FD issues one SQL query and merges pending increments under one lock. A display snapshot can be empty at first. Changed rankings refresh on demand at most once every five seconds. Use `top` for current results.
+
+With `stats-catalog`, inspect `catalog()` or `info(key)` for category, unit, detail kind and player support. Resolve `nameKey()` in the provider's language files and fall back to the metric ID. `MILLI_XP` counts thousandths of base XP and `MILLIBUCKET` counts mB. Register custom metadata with `registerMetric(owner, info)`. To register global counters together, use `FarmersDelightStatistics.registerGlobals(this, java.util.List.of("baker:bread", "baker:cakes"))`. A conflict rejects the entire group.
+
+### Subscribe to increments
+
+Check `stats-change-event` before loading a listener for `com.huidu.farmersdelight.api.event.StatisticChangeEvent`.
+
+```java
+@EventHandler
+public void onChange(StatisticChangeEvent event) {
+    if (!"farmersdelight:cooking_pot_taken".equals(event.getKey())) return;
+    getLogger().info(event.getDetail() + " +" + event.getIncrement());
+}
+```
+
+An accepted increment sends at most one notification including all implicit totals. `getPlayerId()` can be null and missing details use an empty string. The event is non-cancellable and runs next tick on the Paper main or Folia global thread. Schedule entity access on its owner. Avoid writing to the same metric from its listener. Shutdown or scheduling failure can discard a notification. The event confirms acceptance in memory only. Use a separate transaction record for rewards.
+
+### Recording addon production
+
+```java
+// In onEnable of a plugin named Baker, register once and retain the handle.
+var bread = FarmersDelightStatistics.get().register(this, "baker:bread");
+// After successfully delivering two loaves, report the delivery once.
+boolean accepted = bread.record(playerId, "minecraft:bread", 2);
+```
+
+Use the lower-case plugin name as the namespace. Duplicate registrations fail. Player increments also contribute to the global value. Increments with a detail contribute to the total. Report once, passing a null UUID for automation. Global-only addons can use `registerGlobal(plugin, key)` to obtain a `BiConsumer<String, Long>`. Use an empty string for no detail. This shortcut does not report acceptance.
+
+Registration works with collection disabled. Existing handles resume after re-enabling. A true result from `record` means a positive increment was buffered in memory. New keys can be rejected when prolonged storage failure fills the buffer. Call `close()` for early removal. FD unregisters handles on plugin disable and retains historical data.
 
 ## PlaceholderAPI placeholders
 

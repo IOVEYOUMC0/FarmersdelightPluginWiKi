@@ -9,128 +9,39 @@ in process. There is no network protocol and no command bridge — you compile a
 This page covers the build wiring, the manifest contract, what belongs in `onEnable`, and the lifecycle
 guards every addon is expected to install.
 
-## Only `com.huidu.farmersdelight.api.**` is stable
+## Building against the public API
 
-Everything outside that package is internal and may change without compatibility guarantees. The `api`
-package is the whole contract: its signatures use only Bukkit types, JDK types, Adventure types and other
-`api` types, so internal implementations do not leak through parameters or return values.
+Use `com.huidu.farmersdelight.api.**`. Other packages are internal. The advanced `api.compat.ce` integration references CraftEngine types and needs compatible CE classes on the compile classpath. The template targets Java 21, declares Paper and CraftEngine as `compileOnly`, and adds the FD API from `settings.gradle.kts`. Keep these dependencies out of your addon JAR.
 
-The corollary is that the api jar is all you need to compile.
+### Choose the correct artifact
 
-## Getting the api jar
+Run `./gradlew build` in the FD repository (`gradlew.bat build` on Windows). The following `build/libs/` names are examples for FD `1.1.0-beta.1`.
 
-FarmersDelight's build defines an `apiJar` task that packages only `com/huidu.farmersdelight/api/**` — no
-internals, not a runnable plugin:
+| Artifact | Task | Use |
+| --- | --- | --- |
+| `farmersdelight-1.1.0-beta.1.jar` | `shadowJar` | Install in the server's `plugins/` directory |
+| `farmersdelight-plugin-1.1.0-beta.1-api.jar` | `apiJar` | API-only JAR for manual compilation |
+| `farmersdelight-plugin-1.1.0-beta.1.jar` | `pluginJar` | API-only module used for Gradle substitution and Maven publication |
 
-```bash
-# in the FarmersDelight repo
-./gradlew apiJar
-# -> build/libs/farmersdelight-plugin-1.0.4-api.jar
-```
+The module coordinate is `com.huidu.farmersdelight:farmersdelight-plugin:1.1.0-beta.1`. Install the runtime plugin only. Both API artifacts omit internal implementations.
 
-The same jar is published as the module's main artifact under the coordinate below, so the addon-facing
-contract is one artifact in every channel.
+### Build FDAddonTemplate
 
-## Depending on the api
+Each repository owns its `gradle/version.properties`. Set `version` to your addon's SemVer, independent of FD. Keep `version: '${version}'` in `paper-plugin.yml`. The script generates the version, build number, channel and short commit at build time. For a local numbered build, pass `-PbuildNumber=142`. Without a CI or explicit number the build reads `local`. Unavailable Git data reads `unknown`.
 
-The jar does not need to be copied around: Declare it as a normal dependency on the published coordinate:
+1. **Current workspace.** Place the FD source at `../FarmersDelight` or specify `-PfarmersDelightSource=../path/to/FarmersDelight`. Run `./gradlew build` in the template. The composite build takes the API version from the selected FD checkout when it has `gradle/version.properties`. Use the `1.1.0-beta.1` source tree to test that API.
+2. **Standalone template.** Without a checkout, the template fetches the public commit in `farmersDelightRevision`, verifies the full SHA and includes that checkout. The current pin starts with `fb4301db`, an earlier `1.0.4` development build that already includes delivery receipts. `farmersDelightApiVersion` supplies the coordinate version for sources predating the version file. Keep these properties paired when changing the pin. This path also uses the selected checkout's `tools/addon_testkit.py` for `./gradlew addonCheck`.
+3. **Offline or without Git.** Provide an extracted FD source tree using `-PfarmersDelightSource`. For `--offline`, cache the Gradle distribution, plugins and dependencies first. A new remote source fetch requires Git and network access.
 
-```kotlin
-compileOnly("com.huidu.farmersdelight:farmersdelight-plugin:1.0.4")
-```
+The template checks [API revision and features](farmersdelight-api.md) during both `onLoad` and `onEnable`. It requires revision 4 or later, `compat-ce` and `item-delivery-receipts`. An earlier build with revision 4 alone may lack these methods.
 
-`compileOnly` is the right scope: the real FarmersDelight plugin supplies the implementation at runtime. Shading
-the api jar into your addon would give you a second, dead copy of those classes.
+### Other FD-dependent addons
 
-The coordinate resolves through one of two channels. The version is the same in both, pinned to the
-FarmersDelight release your addon is written against — `1.0.4` here.
-
-### Workspace composite build
-
-When a FarmersDelight checkout is present — normally a sibling `../FarmersDelight` directory — the build
-includes it as a [composite build](https://docs.gradle.org/current/userguide/composite_builds.html), so the
-coordinate is substituted with the `:apiJar` output of that checkout. This is the channel to use while
-developing: it works offline and an api change is picked up immediately, without publishing anything.
-
-```kotlin
-// settings.gradle.kts
-rootProject.name = "fdaddontemplate"
-
-val farmersDelightCheckout = file("../FarmersDelight")
-if (farmersDelightCheckout.isDirectory) {
-    includeBuild(farmersDelightCheckout) {
-        name = "farmersdelight-plugin"
-    }
-}
-```
-
-### Git source dependency
-
-Without that checkout the same coordinate is resolved through Gradle's
-[source dependency](https://docs.gradle.org/current/userguide/declaring_repositories.html#sec:declaring_source_dependencies)
-support: Gradle clones the FarmersDelight repository, checks out the tag matching the requested version,
-builds its `apiJar` and resolves the artifact from there. Nothing is published to Maven, and the artifact your
-addon compiles against is the same api-only jar in both channels.
-
-```kotlin
-// settings.gradle.kts
-sourceControl {
-    gitRepository(uri("https://github.com/IOVEYOUMC0/Farmersdelight-Plugin.git")) {
-        producesModule("com.huidu.farmersdelight:farmersdelight-plugin")
-    }
-}
-```
-
-This channel needs network access and a clone on the first resolution of each version; expect the first
-`build` to take noticeably longer than the composite-build channel. A version can only be requested if the
-FarmersDelight repository is tagged with it, so bump the version in step with the release you target.
-
-### Both channels in one script
-
-The usual addon `settings.gradle.kts` declares both and lets the checkout win when it is there:
-
-```kotlin
-val farmersDelightApiVersion = "1.0.4"
-val farmersDelightCheckout = file("../FarmersDelight")
-
-sourceControl {
-    gitRepository(uri("https://github.com/IOVEYOUMC0/Farmersdelight-Plugin.git")) {
-        producesModule("com.huidu.farmersdelight:farmersdelight-plugin")
-    }
-}
-
-if (farmersDelightCheckout.isDirectory) {
-    includeBuild(farmersDelightCheckout) {
-        name = "farmersdelight-plugin"
-    }
-}
-```
-
-The dependency itself can then be declared in `build.gradle.kts` like any other coordinate. The template adds
-it from `settings.gradle.kts` instead, because it wants the version in one place next to the channel
-declaration:
-
-```kotlin
-gradle.beforeProject {
-    afterEvaluate {
-        if (configurations.findByName("compileOnly") != null) {
-            dependencies.add("compileOnly", "com.huidu.farmersdelight:farmersdelight-plugin:$farmersDelightApiVersion")
-        }
-    }
-}
-```
-
-Nothing is vendored under `libs/` any more, and that directory is git-ignored so a stale copy cannot creep
-back in. An addon with tests adds the same coordinate to `testImplementation` as well.
-
-Addons target Java 21 and `options.release.set(21)`, and their `compileOnly` CraftEngine artifacts come from
-Maven as before.
+BrewinAndChewin, BarbequesDelight, CrabbersDelight, EndsDelight and FruitsDelight also prefer the selected FD source. Without a checkout, their scripts resolve the configured API version through Maven Local first, then a matching public Git source tag. Publish locally with `./gradlew publishToMavenLocal` from the matching FD sources. Override the target for a standalone compatibility check with `-PfarmersDelightApiVersion=<version>`. The Git path requires an existing tag. Use local sources or a local publication when testing an untagged prerelease. VillagersDelight has an optional runtime FD dependency and builds independently.
 
 ## paper-plugin.yml
 
-Declare CraftEngine and FarmersDelight as required server dependencies — not as `depend`/`softdepend`.
-CraftEngine must have defined its items/blocks and FarmersDelight must have built its api-backed services
-before your `onEnable` runs:
+Declare CraftEngine and FarmersDelight as required server dependencies in the template. This orders plugin loading. Wait for the warmup event before resolving CE items.
 
 ```yaml
 name: FDAddonTemplate
@@ -158,24 +69,22 @@ dependencies:
 `Class.forName`, or a bundled bridge doing so on its behalf). Optional integrations use the same section with
 `required: false` — BrewinAndChewin lists `BreweryX` that way.
 
-Notes on this file, all taken from the shipping addons:
-
-- `folia-supported: true` — the api's scheduling helpers are Folia-aware, so an addon that routes its world
-  access through them can honestly claim Folia support.
-- Neither FDAddonTemplate nor BrewinAndChewin registers a command of its own. FarmersDelight drives reloads
-  (`/fd reload all`) and recipe browsing (`/fd recipe book`) for registered addons.
+Set `folia-supported: true` only after checking region ownership and scheduling throughout your addon. FD provides `/fd reload all` and `/fd recipe book`. The template also includes `/fdaddon-discover`, a player-only example that can unlock its example recipe when discovery is enabled.
 
 ## onLoad
 
-Two things belong in `onLoad`, before CraftEngine parses its configuration:
+Probe the API, register behaviours and release resources before CraftEngine parses its configuration.
 
 ```java
 @Override
 public void onLoad() {
-    // CraftEngine's own api — FarmersDelight does not bridge block-behavior registration.
-    if (BuiltInRegistries.BLOCK_BEHAVIOR_TYPE.getValue(Key.of(NS + ":example_block")) == null) {
-        BlockBehaviors.register(Key.of(NS + ":example_block"), ExampleBlockBehavior.FACTORY);
+    if (!TemplateApiProbe.supportsRequiredApi()) return;
+    configBootstrap = new ExampleConfigBootstrap(this);
+    Key id = Key.of(NS + ":example_block");
+    if (!ContentRegistration.isRegistered(id)) {
+        ContentRegistration.registerBlockBehavior(this, id, ExampleBlockBehavior.FACTORY);
     }
+
     // Copy bundled CraftEngine resources into plugins/CraftEngine/resources/<namespace>/.
     if (getConfig().getBoolean("craftengine-resources.auto-completion", true)) {
         CraftEngineResources.release(this, NS);
@@ -183,9 +92,7 @@ public void onLoad() {
 }
 ```
 
-Custom block behaviors must be registered before `blocks.yml` is parsed, and your bundled CraftEngine
-resources must be on disk before CraftEngine scans them. Block-behavior registration is a CraftEngine call;
-resource release uses FarmersDelight's public API.
+The template uses `api.compat.ce.ContentRegistration` before CE parses `blocks.yml`. Passing the owner lets FD identify and withdraw its registrations during shutdown. Release bundled resources before CE scans the namespace.
 
 The two-argument `release(plugin, namespace)` installs missing files in a new or existing namespace. The
 three-argument overload accepts `false` to skip an existing namespace while still installing a missing
@@ -205,11 +112,15 @@ The shape below is FDAddonTemplate's `onEnable`, trimmed to the lifecycle-releva
 ```java
 @Override
 public void onEnable() {
+    if (configBootstrap == null || !TemplateApiProbe.supportsRequiredApi()) {
+        getServer().getPluginManager().disablePlugin(this);
+        return;
+    }
     saveDefaultConfig();
 
     // ALWAYS guard api use with isAvailable(): true only when FarmersDelight is present AND enabled.
     if (!FarmersDelightApi.get().isAvailable()) {
-        getLogger().warning("FarmersDelight not available; addon features disabled.");
+        getServer().getPluginManager().disablePlugin(this);
         return;
     }
 
@@ -225,7 +136,10 @@ public void onEnable() {
     heartbeat = FarmersDelightApi.get().runRepeating(this::onHeartbeat, 20L, 20L * 60L);
 
     // /fd debugtools integration. Safe even on a non-debug FarmersDelight build.
-    DebugToolRegistry.register(new ExampleDebugExtension(this));
+    var extension = new ExampleDebugExtension();
+    if (TemplateApiProbe.registerDebugExtension(extension)) {
+        debugExtension = extension;
+    }
 
     // Refuse PlugMan-style runtime management of this addon.
     getServer().getPluginManager().registerEvents(new PluginManagerGuard(getName()), this);
@@ -272,16 +186,20 @@ Undo what you registered, guarding the api calls with `isAvailable()` again, and
 ```java
 @Override
 public void onDisable() {
+    if (configBootstrap == null) return;
     if (heartbeat != null) {
         heartbeat.cancel();
     }
-    if (FarmersDelightApi.get().isAvailable()) {
+    if (TemplateApiProbe.supportsRequiredApi() && FarmersDelightApi.get().isAvailable()) {
+        ContentRegistration.unregisterAll(this);
+        FarmersDelightApi.get().unregisterAddonBlockNamespace(NS);
         FarmersDelightApi.get().unregisterRecipeType(NS + ":example");
         FarmersDelightApi.get().unregisterCookingPotRecipe(NS + ":example_stew");
         FarmersDelightApi.get().unregisterCuttingBoardRecipe(NS + ":example_cut");
         CustomBuffRegistry.unregister(exampleBuff);
     }
-    DebugToolRegistry.unregister("example_block");
+    TemplateApiProbe.unregisterDebugExtension(debugExtension);
+    debugExtension = null;
 }
 ```
 
@@ -341,7 +259,7 @@ public final class PluginManagerGuard implements Listener {
 The constructor is the only member you touch — the two handlers are public because Bukkit's event system
 requires it, not because you call them. Everything else (the command-name set, the verb set, the matcher, the
 refusal message) is private. The class is `final` and carries **no** `@ApiStatus` annotation of any kind,
-unlike `FarmersDelightApi`, `ApiTask` and `DebugToolRegistry`; there is nothing to extend anyway, and nothing
+like `FarmersDelightApi` and `DebugToolRegistry`; there is nothing to extend anyway, and nothing
 to implement.
 
 `pluginName` is stored as given for the refusal message and lowercased once with `Locale.ROOT` for matching.

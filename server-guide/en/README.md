@@ -32,9 +32,10 @@ for the shipped block and item definitions, [First config tweaks](first-config.m
    behavior mode.
 7. **[Verifying behaviours loaded](verifying.md)** — how to read a CraftEngine behavior error, which is a
    signal that a block's config is wrong, not a crash.
-8. **[Troubleshooting](troubleshooting.md)** — symptom → cause → fix, plus where the logs are.
-9. **[Performance diagnosis & tuning](performance.md)** — Repeatable measurements and the cost of each tuning knob.
-10. **[Migration & upgrades](migration.md)** — what carries over from a fresh install or an update, and why some
+8. **[Commands, permissions and version diagnostics](commands.md)** — check permissions, share a diagnostic report or inspect addon registrations.
+9. **[Troubleshooting](troubleshooting.md)** — symptom → cause → fix, plus where the logs are.
+10. **[Performance diagnosis & tuning](performance.md)** — Repeatable measurements and the cost of each tuning knob.
+11. **[Migration & upgrades](migration.md)** — what carries over from a fresh install or an update, and why some
    shipped files are never overwritten.
 
 ## The 60-second version

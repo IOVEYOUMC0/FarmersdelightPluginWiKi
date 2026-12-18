@@ -6,6 +6,8 @@ icon: wrench
 
 # 故障排查
 
+先执行 `/fd version` 或 `/fd ver`。管理员可以复制构建与环境信息，核对 CraftEngine 最低版本，并区分已注册附属和仅声明依赖的插件。没有成功加载的插件还需查看启动日志。见[指令、权限与版本诊断](commands.md)。
+
 ## 日志在哪
 
 FarmersDelight 打印的一切都进普通的服务器控制台和 `logs/latest.log`。没有单独的日志文件。
@@ -68,9 +70,11 @@ debug:
 
 ## 按功能采样性能
 
-持有 `farmersdelight.admin` 权限的玩家可运行 `/fd stats profile 200 all`，正常 TPS 下采样约 10 秒；`/fd perf` 是 `/fd stats` 的别名。普通版与 debug 版均可使用，无须打开逐条 debug 日志。期间再次启动采样会被拒绝，避免覆盖别人的结果；结束后仍可用 `/fd stats` 查看上一份结果。发起者移动或离线不影响自动停止。
+持有 `farmersdelight.command` 和 `farmersdelight.admin` 的玩家或控制台可执行 `/fd stats profile 200 all`，正常 TPS 下约 10 秒。`/fd perf` 是 `/fd stats` 的别名。普通和调试构建都可直接采样，无须开启详细日志。采样期间再次启动会被拒绝。发起玩家移动或离线不影响自动停止。
 
-只读总览 `/fd stats` 也能在**控制台**执行；`profile` 采样和 `addon <name>` 状态行仍然绑定玩家。
+- `/fd stats` 查看实时运行情况和采样状态，包括未开始、采样中和已有结果。控制台没有当前世界。
+- `/fd stats details [页码]` 查看本次或上一轮采样。有调度历史时显示 P50、P95、P99，并按记录展示有调用的功能和最多五个热点厨锅。
+- `/fd stats addon [--page=N]` 列出统计入口。只有玩家可以执行 `/fd stats addon <ID> [页码]`。查插件列表和版本请用 `/fd version`。
 
 | 功能参数 | 计时范围 |
 | --- | --- |
@@ -88,7 +92,7 @@ debug:
 | `station_tick` | 已注册厨锅的一次 tick 更新 |
 | `gui_refresh` | 一次配方查看器列表/详情界面刷新 |
 
-例如 `/fd stats profile 600 handheld` 观察手持负载，再用 `/fd stats profile 600 handheld_display` 检查显示刷新。时长范围为 20 至 12000 tick；省略时长为 200，省略功能为 `all`。采样结束输出调用数、每秒调用数、累计/平均/最大耗时和 P95。全部耗时以毫秒表示，调用率使用实际经过时间。零调用表示窗口内未执行此功能，不表示功能没有成本。
+例如 `/fd stats profile 600 handheld` 观察手持负载，再用 `/fd stats profile 600 handheld_display` 检查显示刷新。时长范围为 20 至 12000 tick；省略时长为 200，省略功能为 `all`。采样结束输出调用数、每秒调用数、累计/平均/最大耗时和 P95。全部耗时以毫秒表示，调用率使用实际经过时间。没有对应功能行表示本轮未记录到该功能的调用，请核对采样范围和实际负载。
 
 每个功能只保留最近 4096 次调用用于分位计算，总次数、累计和最大值覆盖整次采样。厨锅热点带世界和坐标，最多跟踪先遇到的 4096 个锅，超限会提示遗漏调用数。采样关闭时不调用计时器、不记录样本，也不增加全玩家扫描或逐 tick 日志。
 
@@ -111,12 +115,12 @@ debug:
 | 仅 CraftEngine 配置——方块 / 物品 / 配方，不重建包 | `/ce reload` |
 | 任何需要干净重新加载类的东西 | `/stop` 再开服 |
 
-需要时，`/fd cleanup` 会从已加载区块里清掉孤立的插件状态（需要 `farmersdelight.admin`）。
+`/fd cleanup` 会清除失去归属的代理展示并触发附属清理。运行前请核对[命令权限](commands.md)。
 
 ## Folia 并发压力检查清单
 
 区域相关工作（厨锅 tick、漏斗传输、GUI 写入、展示刷新）无法由仓库检查覆盖，需要真实的 Folia 服务端验证。
-修改 `TickManager`、任一工作站管理器、容器 GUI 或调度适配层后都跑一遍，把控制台输出与 `/fd stats` 结果
+修改 `TickManager`、任一工作站管理器、容器 GUI 或调度适配层后都跑一遍，把控制台输出与 `/fd stats details` 结果
 随部署记录保存。
 
 **准备。** 当前 FD jar、构建对应的 CraftEngine jar、按版本表选择 Java，安装 spark；测试世界放几名玩家。

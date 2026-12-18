@@ -51,14 +51,14 @@ any unverified fill counts as a failure instead of staying buried in the per-sta
 ```text
 /fd debugtools profile serialization 600
 /fd debugtools stop
-/fd stats
+/fd stats details
 ```
 
 Requires a debug build and `farmersdelight.admin`; release builds can use `/fd stats profile 600 serialization`. The debug entry defaults to 600 ticks and accepts 20-12000. Only one server-wide session runs at a time, capturing executing calls across regions rather than filtering by the initiating player.
 
 Results cover live container saves, item NBT encoding, instrumented save-lock acquisition and holder queries with snapshots disabled. Rows show calls, average, P95, maximum and total time. Save hooks cover FD, BAC, CAB and BBQD; parked-tag passthrough skips live-save timing. Encoding can also occur in other instrumented paths such as item packing; lock timings exclude an outer lock already held by the caller.
 
-Operate normally and wait for autosave; opening a GUI does not guarantee persistence. Zero calls mean the path did not execute in the window, so extend the duration if needed. No save, chunk unload or reload is forced, and inventory contents are unchanged. `/fd stats` retains results after stopping. Nested rows are not additive MSPT and exclude whole CE chunk encoding, compression and disk writes. Use spark alongside these measurements for call stacks and GC.
+Operate normally and wait for autosave; opening a GUI does not guarantee persistence. The details panel hides rows with no recorded calls. Extend the sample if needed. No save, chunk unload or reload is forced, and inventory contents are unchanged. Use `/fd stats details` to review the last sample after stopping. Nested rows are not additive MSPT and exclude whole CE chunk encoding, compression and disk writes. Use spark alongside these measurements for call stacks and GC.
 
 ## Availability: this only runs on a debug build
 
@@ -89,37 +89,39 @@ Addon scenes create real workload, but test timing still covers FD instrumented 
 ```java
 package com.huidu.farmersdelight.api.util;
 
-@ApiStatus.NonExtendable
 public final class DebugToolRegistry {
 
     public static void register(DebugToolExtension extension);
+    public static boolean registerIfAbsent(DebugToolExtension extension);
     public static void unregister(String name);
+    public static void unregister(String name, DebugToolExtension extension);
     @Nullable public static DebugToolExtension find(String name);
     public static Collection<String> registeredNames();
     public static Collection<DebugToolExtension> all();
 }
 ```
 
-A static, process-wide `ConcurrentHashMap` keyed by the lowercased extension name. Notes:
+Names are case-insensitive. `registerIfAbsent` prevents a second provider from replacing the first. Retain the instance only on success. In `onDisable`, pass the same instance to `unregister(name, extension)` so a newer owner of that ID remains registered. The older `register` replaces the current entry and `unregister(name)` removes it unconditionally.
 
-- `register` is idempotent — re-registering the same name replaces the previous extension. `null`
-  extensions, and extensions whose `name()` is `null`, are ignored.
-- `unregister(name)` must be called from your `onDisable`. The map is static and survives your plugin's
-  classloader, so a stale entry keeps a torn-down manager reachable and will be invoked on the next
-  `/fd debugtools` run.
-- `find` returns `null` for an unknown or `null` name. `registeredNames()` and `all()` return unmodifiable
-  views; `registeredNames()` is what feeds the command's tab-completion.
+`find` returns `null` for an unknown ID. `registeredNames()` and `all()` return read-only views. The regular stats command lists registered IDs even without debug placement or activation support. The following sample targets the current API. [FDAddonTemplate](getting-started.md) probes the optional registration overloads before calling them on older builds.
 
 ```java
+private ExampleDebugExtension registered;
+
 @Override
 public void onEnable() {
-    // ...
-    DebugToolRegistry.register(new ExampleDebugExtension(this));
+    var extension = new ExampleDebugExtension();
+    if (DebugToolRegistry.registerIfAbsent(extension)) {
+        registered = extension;
+    }
 }
 
 @Override
 public void onDisable() {
-    DebugToolRegistry.unregister("example_block");
+    if (registered != null) {
+        DebugToolRegistry.unregister(registered.name(), registered);
+        registered = null;
+    }
 }
 ```
 
@@ -174,7 +176,7 @@ The lowercase target keyword. It becomes the word an admin types:
 ```
 
 It is also used for tab-completion and as the extension name in `/fd stats addon <name>`. `DebugToolRegistry`
-lowercases it on registration, so return it already lowercase to avoid surprises.
+lowercases it on registration. Use `[a-z0-9_.:-]+` so the status command can safely address it.
 
 ### `int place(Player player, Location origin, int count, int spacing, int layers, UndoSink undo)`
 
@@ -205,7 +207,7 @@ public int place(Player player, Location origin, int count, int spacing, int lay
     if (player == null || origin == null || origin.getWorld() == null) return 0;
     BlockDefinition kegBlock = CraftEngineBlocks.byId(KEG_BLOCK);
     if (kegBlock == null) {
-        player.sendMessage("§c[BAC] keg block not registered with CraftEngine.");
+        player.sendMessage(MiniMessage.miniMessage().deserialize(BrewinLang.get("brewinandchewin.debug.keg_unavailable")));
         return 0;
     }
 
@@ -244,22 +246,16 @@ The deprecated `activate(Player)` remains for binary compatibility and is no lon
 
 ### `List<String> status(Player player)`
 
-Optional; default returns an empty list. Called by the **always-resident** `/fd stats addon <name>` subcommand
-(the `/fd stats` overview lists every registered addon as a clickable name that drills into it), so it runs on a
-release build too. Each entry is one line, sent to the player by filling the
-`{line}` placeholder of the translation key `command.stats_addon_line` (`{name}` is the extension name); the
-line carries whatever prefix it has itself.
+Optional, with an empty list by default. Both players and console admins can list registered IDs with `/fd stats addon [--page=N]`. Only the player command `/fd stats addon <name> [page]` calls `status(player)`. This works in regular builds. Each list entry becomes one row, with seven rows per page. Each request can call the extension again, so keep status generation short and read-only. Missing stats support does not indicate incompatibility. See [Version diagnostics](../../server-guide/en/commands.md).
 
 ```java
 @Override
 public List<String> status(Player player) {
-    return List.of("tracked example_blocks (debug-placed): " + placed.size());
+    return List.of(AddonLang.get("fdaddon.debug.placed", "count", placed.size()));
 }
 ```
 
-Because each line is slotted into the `command.stats_addon_line` template, avoid a literal `{line}` or `{name}`
-in your text — they are treated as placeholders. Put any prefix/colour inside your own line or in that translation
-key.
+FD inserts each status string as literal text into `{line}` after parsing `command.stats_addon_line`. The optional `{name}` placeholder holds the extension ID. Put colours in the language template. Return localised text for the player and omit credentials, private player information and server paths.
 
 Returning `null` is tolerated (treated as "no lines"), but an empty list is the documented way to opt out.
 

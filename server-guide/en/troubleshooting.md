@@ -6,6 +6,8 @@ icon: wrench
 
 # Troubleshooting
 
+Start with `/fd version` or `/fd ver`. Admins can copy the build and environment report, check the CraftEngine requirement and distinguish registered addons from plugins declaring only a dependency. Check startup logs for plugins that failed to load. See [Commands and permissions](commands.md).
+
 ## Where the logs are
 
 Everything FarmersDelight prints goes to the normal server console and `logs/latest.log`. There is no separate
@@ -72,9 +74,11 @@ Placed skillets poll up to 512 tracked pans every 4 ticks by default. Exceeding 
 
 ## Profile individual features
 
-A player with `farmersdelight.admin` can run `/fd stats profile 200 all`, approximately 10 seconds at normal TPS. `/fd perf` aliases `/fd stats`. Both release and debug builds support sampling without enabling verbose debug logs. A second profile is refused while one is running; `/fd stats` shows current or last results. Moving or logging out does not prevent automatic stopping.
+Players and console senders with `farmersdelight.command` and `farmersdelight.admin` can run `/fd stats profile 200 all`, about 10 seconds at normal TPS. `/fd perf` aliases `/fd stats`. Both regular and debug builds support sampling without verbose logging. A second profile is refused while one is running. The session still stops if the player moves or logs out.
 
-The read-only overview `/fd stats` also runs from the **console**; `profile` sampling and `addon <name>` status lines stay player-bound.
+- `/fd stats` shows current activity and whether sampling has started, is running or has finished. The console has no current world.
+- `/fd stats details [page]` shows the current or last sample. Dispatch timings include P50, P95 and P99 when history exists. The panel lists features with recorded calls and up to five measured pot hotspots.
+- `/fd stats addon [--page=N]` lists the available reports. Only a player can request `/fd stats addon <id> [page]`. Use `/fd version` for the plugin list.
 
 | Feature argument | Timed work |
 | --- | --- |
@@ -92,7 +96,7 @@ The read-only overview `/fd stats` also runs from the **console**; `profile` sam
 | `station_tick` | One cooking pot tick pass for a registered pot |
 | `gui_refresh` | One recipe-viewer list/detail screen refresh |
 
-For example, use `/fd stats profile 600 handheld` for handheld load, then `/fd stats profile 600 handheld_display` for display refreshes. Duration is clamped to 20-12000 ticks; defaults are 200 ticks and `all`. Results include calls, calls per second, total/average/maximum time and P95. Times are milliseconds; call rates use actual elapsed time. Zero calls means the feature did not execute during that window, not that it is free.
+For example, use `/fd stats profile 600 handheld` for handheld load, then `/fd stats profile 600 handheld_display` for display refreshes. Duration is clamped to 20-12000 ticks; defaults are 200 ticks and `all`. Results include calls, calls per second, total/average/maximum time and P95. Times are milliseconds; call rates use actual elapsed time. A missing feature row means no calls were recorded for that feature in this sample. Check the selected filter and workload.
 
 Each feature retains the latest 4096 calls for percentiles; counts, totals and maxima cover the entire profile. Pot hotspots include world and coordinates, retain the first 4096 pots encountered, and report omitted calls. When sampling is off, no timer calls, sample recording, additional full-player scans or per-tick logs are added.
 
@@ -115,14 +119,13 @@ Use `/fd debugtools test handheld 200 200` for simulated computation load: count
 | CraftEngine config only — blocks/items/recipes, no pack rebuild | `/ce reload` |
 | Anything that needs a clean class load | `/stop`, then start the server |
 
-`/fd cleanup` strips orphaned plugin state from loaded chunks if you ever need it (requires
-`farmersdelight.admin`).
+`/fd cleanup` removes orphaned proxy displays and runs addon cleanup handlers. See [Command permissions](commands.md) before using it.
 
 ## Folia concurrency stress checklist
 
 The region-owned work (cooking pot ticks, hopper transfers, GUI writes, display refreshes) cannot be verified by
 the repository checks; it needs a live Folia server. Run this round after changes to `TickManager`, a station
-manager, the container GUI or the scheduler adapter, and keep the console output and `/fd stats` results with
+manager, the container GUI or the scheduler adapter, and keep the console output and `/fd stats details` results with
 the deployment notes.
 
 **Setup.** Folia server with the current FD jar, the CraftEngine jar the build targets, Java per the version

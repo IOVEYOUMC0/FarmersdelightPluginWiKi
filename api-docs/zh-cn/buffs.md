@@ -307,7 +307,7 @@ CustomBuffRegistry.syncState(player, ExampleCustomBuff.ID);
 
 ### 管理指令与占位符
 
-`/fd buff give <buff> [level] [seconds] [player]` 走的就是 `CustomBuffRegistry.apply`，所以实现 `apply()` 才能让 你的 buff 变得可授予。buff 参数先按完整带命名空间 id 匹配，匹配不到再按短后缀匹配（`tipsy` 能找到 `brewinandchewin:tipsy`）。`/fd buff clear` 走 `clearAll`，或直接移除指定的那一个 buff。
+`/fd buff give <玩家> <效果ID> [秒数] [等级]` 调用 `CustomBuffRegistry.apply`，需要附属实现 `apply()`。先匹配完整 ID，再取第一个短名匹配项。同名时用 `/fd buff list [页码]` 查看并指定完整 ID。`/fd buff clear <玩家> [效果ID]` 会逐项检查目标的生效状态并反馈实际清除数，包括部分成功的情况。权限及示例见[指令指南](../../server-guide/zh-cn/commands.md)。
 
 装了 PlaceholderAPI 时，所有已注册 buff 都会暴露在 `farmersdelight` 标识符下：
 

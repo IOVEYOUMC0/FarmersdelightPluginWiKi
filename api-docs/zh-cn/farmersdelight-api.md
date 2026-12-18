@@ -6,7 +6,7 @@ icon: rectangle-api
 
 # FarmersDelightApi：唯一入口
 
-`com.huidu.farmersdelight.api.FarmersDelightApi` 是面向附属的唯一入口。它标了 `@ApiStatus.NonExtendable`，是 `final` 类、私有构造，通过静态方法取得：
+`com.huidu.farmersdelight.api.FarmersDelightApi` 是面向附属的唯一入口。它是 `final` 类、私有构造，通过静态方法取得：
 
 ```java
 FarmersDelightApi api = FarmersDelightApi.get();
@@ -20,11 +20,11 @@ FarmersDelightApi api = FarmersDelightApi.get();
 
 ### `boolean isAvailable()`
 
-当 FarmersDelight 插件实例存在、且它内部的 enabled 标志为真时返回 true。附属对 api 的每一次调用都应该由它 把门。FDAddonTemplate 和 ExpandedDelight 的 `onEnable` 都在 `saveDefaultConfig()` 之后紧接着做这个检查：
+当 FarmersDelight 插件实例存在且已启用时返回 `true`。`onLoad` 首次引用新接口前先检查所需能力。`onEnable` 再次检查能力，并在调用运行时服务前确认 `isAvailable()`。硬依赖缺失时应停用附属。
 
 ```java
 if (!FarmersDelightApi.get().isAvailable()) {
-    getLogger().warning("FarmersDelight not available; addon features disabled.");
+    getServer().getPluginManager().disablePlugin(this);
     return;
 }
 ```
@@ -43,15 +43,20 @@ BrewinAndChewin 也这么做：它的 `onEnable` 先过自己的热重载守卫�
 
 ## 给接口本身做版本
 
-FarmersDelight 的插件版本号跟的是**内容**。**api 版本**跟的是你编译所依赖的**接口面**，两者独立演进—— 千万不要拿插件版本号来判断能不能用某个功能。
+插件版本遵循 SemVer，当前开发版为 **`1.1.0-beta.1`**。主版本用于破坏性变更，次版本用于向后兼容的功能与公共 API 扩展，修订版本用于兼容性修复。预发布后缀统一使用 `-alpha.N`、`-beta.N`、`-rc.N`。构建号和提交短码单独记录，管理员可以用 [`/fd version`](../../server-guide/zh-cn/commands.md) 查看。
 
 ### `int apiVersion()`
 
-返回当前运行构建的 api 接口修订号。文档化的递增策略是：单调递增；每一个**新增**面向附属接口（新的 api 类、方法、事件或 feature id）的版本 `+1`；从不回退，从不复用，纯内部重构不递增。这套方案下根本不做删除和 不兼容改动，所以按修订号 N 编译的附属，在任何大于 N 的修订上都能继续编译和链接。
+当前 FD API 修订号为 **4**。修订号只能确定接口的大致范围。同一修订号下，不同插件版本及不同提交支持的能力仍可能不同。对使用的每一项能力都应调用 `hasFeature`，这也适用于第三方分支。
 
-当前值是 **4**。修订 4 由 FarmersDelight **1.0.2–1.0.4** 共用：1.0.2 增加了异步保存契约（`api.recipe.AsyncRecipeEditor`）；未发布的 1.0.4 开发树继续在修订 4 下追加接口面——feature id `tags`、`container-gui`、`recipe-editor`、`config-helpers`、`text` 与 `advancements`，`meal-consumed-event` 与 `station-events`，`isOwnedByCurrentRegion(Entity)` / `isOwnedByCurrentRegion(Location)` 判定，以及 `packed-storage`、`warning-throttle`、`key-locks`、`neutral-content`、`rule-registry`、`compat-ce` 六个 api 区域。修订 3 新增了 `api.visual.DisplayGroup`（分组持有封包展示实体并自动声明存活）与 `api.block.HeatSources`（按插件记录热源声明并在重载后自动重放）。修订 1 是第一个暴露 `apiVersion()` 本身的版本。比它更老的构建上这个方法不存在，调用会抛 `NoSuchMethodError`——捕获它并当作修订 0 处理：
+| 插件版本 | API 修订号 | 状态 |
+| --- | --- | --- |
+| `1.0.0`、`1.0.1` | 2 | 已发布版本 |
+| `1.0.2`、`1.0.3` | 4 | 已发布版本。`1.0.2` 引入 `AsyncRecipeEditor` |
+| `1.0.4` | 4 | 较早的未发布开发版本，能力随提交变化 |
+| `1.1.0-beta.1` | 4 | 当前预发布版。HUD 元数据、粒子、交付回执及区域调度等能力需逐项探测 |
 
-已发布的修订序列：1.0.0 与 1.0.1 都是 **2**；1.0.2、1.0.3 与未发布的 1.0.4 开发树都是 **4**。1.0.1、1.0.3 与 1.0.4 开发树有 API 增补但未升修订号，因此不要从序列空档推断缺失的修订；只有这里列出的修订真正发布过。
+开发过程中的修订 3 引入 `DisplayGroup` 和 `HeatSources`，修订 1 引入 `apiVersion()`。修订号的间隔不代表缺失的正式发布版。更早的构建没有 `apiVersion()` 时，可捕获 `NoSuchMethodError` 并按修订 0 处理。
 
 ```java
 int version;
@@ -90,6 +95,12 @@ if (version >= 1) {
 | `cooking-experience-location` | `ProfessionCookingExperienceEvent` 带工作站坐标                                                                                              |
 | `knife-drop-rules`            | 小刀额外掉落规则注册（`FarmersDelightKnifeDrops`）                                                                                                 |
 | `compat-util`                 | `com.huidu.farmersdelight.api.util` 跨版本兼容辅助                                                                                            |
+| `runtime-stats` | `FarmersDelightRuntimeStats` 提供运行概览、采样、各世界厨锅数和展示统计 |
+| `gameplay-stats` | `FarmersDelightStatistics` 提供可选的玩家与全服计数、排行榜和附属注册 |
+| `stats-batch` | 一次读取多项玩家或全服累计值 |
+| `stats-catalog` | 查询指标说明、注册自定义指标和成组注册全服指标 |
+| `stats-change-event` | 订阅已接受的统计增量 `StatisticChangeEvent` |
+| `stats-cached-top` | 通过 `cachedTop` 读取供展示的排行榜快照 |
 | `debug-tools`                 | `/fd debugtools` 的调试工具扩展挂点                                                                                                             |
 | `villager-trades`             | 运行时村民 / 流浪商人交易注册（`FarmersDelightVillagerTrades`）                                                                                      |
 | `villager-trades-options`     | 双支付物交易与商人标记：通过 `TradeOptions` 配置 `experienceReward`、`ignoreDiscounts`、`demand`                                                   |
@@ -113,8 +124,21 @@ if (version >= 1) {
 | `rule-registry`              | 可注册的工作站/作物规则与配方条件（`api.rule`）                                  |
 | `compat-ce`                  | CraftEngine 固定的高级访问层（`api.compat.ce`）；不属于中立契约                    |
 
-`neutral-content`、`rule-registry`、`compat-ce` 三个 id 已存在于未发布的 1.0.4 开发树中；
-按业主 2026-11-15 决定，`apiVersion()` 保持 **4**，这些增补用 feature id 跟踪，不单独升修订号。
+### 当前附属依赖
+
+这里列出开发版本。五个硬依赖 FD 的附属以 `1.1.0-beta.1` 的 API 制品为编译目标。它们在运行时共用的最低要求是 **API 修订号至少为 4**，并提供 `compat-ce` 与 `item-delivery-receipts`。调用相关方法前应核对全部条件。
+
+| 附属 | 版本 | 运行时 FD 要求 |
+| --- | --- | --- |
+| BrewinAndChewin | `1.1.0-beta.1` | 共同最低要求 |
+| CrabbersDelight | `1.0.3-beta.1` | 共同最低要求 |
+| FruitsDelight | `0.1.0-alpha.1` | 共同最低要求 |
+| BarbequesDelight | `1.0.3-beta.1` | 共同最低要求，另需 `region-task-settlement` |
+| EndsDelight | `1.0.5-beta.1` | 共同最低要求，另需 `region-task-settlement` |
+| VillagersDelight | `0.2.0-beta.1` | FD 为可选依赖，必需 CraftEngine |
+| FDAddonTemplate | `1.2.0` | 共同最低要求，见[源码锁定与本地构建](getting-started.md) |
+
+能力探测只确认所需的 FD API 可用。服主仍需核对 CraftEngine、服务端及 Java 版本。一个附属可以提供零个或多个统计入口，具体 ID 可用 `/fd stats addon` 查看。
 
 **单构建**：游戏内配方编辑器、配方关联跳转、手持煎锅烹饪都在同一份源码里。这三项功能仍受运维开关控制
 （`config.yml: recipe-editor.enabled`、`recipe-navigation.jumps`、`skillet.handheld`）。
@@ -135,6 +159,85 @@ if (FarmersDelightApi.get().hasFeature("knife-drop-rules")) {
 `join-classpath: true`）：`api.block.CraftEngineBlockAccess`（世界/方块实体访问）、`api.util.CeItemInterop`
 （CraftEngine 物品与 Bukkit stack 互转）与 `api.pack.AddonPackSections`（内容包段解析基类）。
 `com.huidu.farmersdelight.api` 的其余类型公共签名都不含 CraftEngine 类型。
+
+## 运行状态与玩法统计
+
+两个入口都在 `com.huidu.farmersdelight.api.statistics`。先在 FD 启用后用 `hasFeature` 分别检查能力。同为 API 4 的旧构建未必有这些类。要兼容旧构建，请把引用新类型的代码放在能力检查通过后才加载的类中。
+
+### 读运行状态
+
+```java
+if (FarmersDelightApi.get().hasFeature("runtime-stats")) {
+    FarmersDelightRuntimeStats.overview().ifPresent(snapshot ->
+        getLogger().info("活跃方块 " + snapshot.activeBlocks()
+                + "，等待任务 " + snapshot.async().queued()));
+}
+```
+
+`overview()` 可定期读取。队列与活跃数分别采样，异步运行数是估算值。`cookingPots(worldId)` 只统计已追踪的厨锅，世界卸载后可为零。`displays()` 返回虚拟展示数量和发包计数。服务不可用时返回空值。
+
+`profile()` 按需取得当前或最近一次采样，不会启动采样。`IDLE` 表示尚未开始，`RECORDING` 表示采样中，`COMPLETE` 表示已有结果。耗时单位为纳秒，P50、P95、P99 覆盖最近最多 4,096 次调用。调度与不同功能的计时可能重叠，不能相加估算 MSPT。
+
+### 读累计值和排行榜
+
+```java
+var stats = FarmersDelightStatistics.get();
+if (stats.enabled()) {
+    String taken = "farmersdelight:cooking_pot_taken";
+    stats.getAsync(playerId, taken).thenAccept(total -> getLogger().info("已取餐 " + total));
+    stats.getGlobalAsync("farmersdelight:cooking_pot").thenAccept(total ->
+        getLogger().info("全服制成 " + total));
+    stats.top(taken, 10).thenAccept(rows -> rows.forEach((id, amount) ->
+        getLogger().info(id + " " + amount)));
+}
+```
+
+示例中的 `playerId` 是 UUID，可查离线玩家。同步 `get(playerId, key)` 和 `getGlobal(key)` 返回 `OptionalLong`。缓存未命中时会请求加载，首次可能为空。停用、无效指标和不支持的范围也返回空。需要确定结果时用异步接口，处理异常完成，避免在游戏线程或统计线程调用 `join()`。命中缓存时回调可能在调用线程直接执行。异步查询会把回调与 SQLite 写线程隔离，访问玩家或世界前请切回归属线程。
+
+`keys()` 列出内置及已注册指标，`supportsPlayers(key)` 检查是否有玩家归属。`ready()` 表示存储已初始化，单条数据仍可能需要加载。可把明细 ID 放在键之后，如 `getAsync(playerId, taken, "farmersdelight:beef_stew")` 或 `top(taken, "farmersdelight:beef_stew", 10)`。排行榜按数量降序、同分按 UUID 文本排序，最多 100 条。同一指标和明细会共享榜单。玩家计数变化后，再次调用 `top` 会先写入增量再查榜。累计数据的范围和占位符见[玩法统计与占位符](../../server-guide/zh-cn/statistics.md)。
+
+### 批量查询和指标说明
+
+先用 `hasFeature` 检查对应能力。计分板可用 `stats-batch` 一次读取多项总数，`stats-cached-top` 提供最近一次完整榜单。
+
+```java
+var stats = FarmersDelightStatistics.get();
+var keys = java.util.List.of("farmersdelight:cooking_pot_taken", "farmersdelight:food_consumed");
+stats.getManyAsync(playerId, keys).thenAccept(values -> getLogger().info(values.toString()));
+stats.getGlobalManyAsync(keys).thenAccept(values -> getLogger().info(values.toString()));
+var ranking = stats.cachedTop(keys.getFirst(), "");
+```
+
+每批最多传 64 个键，重复键按首次出现去重，返回不可变有序映射。只读累计总数。未知键、玩家查询中含全服专用键或超限会使整批异常完成。缓存未命中时一条 SQL 读取同一批数据，再合并待写入增量。展示榜首次读取可能为空，数据变化后按需刷新，间隔至少 5 秒。需要最新结果时用 `top`。
+
+`stats-catalog` 提供 `catalog()` 和 `info(key)`，可查看指标分类、计量单位、明细类型和玩家归属。名称用提供者的 `nameKey()` 解析，缺少翻译时用指标 ID。经验单位 `MILLI_XP` 是基础经验的千分之一，`MILLIBUCKET` 是 mB。使用 `registerMetric(owner, info)` 自定义指标说明。多个全服计数可用 `FarmersDelightStatistics.registerGlobals(this, java.util.List.of("baker:bread", "baker:cakes"))` 一次注册，任意键冲突整组失败。
+
+### 订阅统计变更
+
+检查 `stats-change-event` 后，在独立监听器中处理 `com.huidu.farmersdelight.api.event.StatisticChangeEvent`。
+
+```java
+@EventHandler
+public void onChange(StatisticChangeEvent event) {
+    if (!"farmersdelight:cooking_pot_taken".equals(event.getKey())) return;
+    getLogger().info(event.getDetail() + " +" + event.getIncrement());
+}
+```
+
+每次接受增量最多通知一次。个人与全服、总数与明细不会重复通知。`getPlayerId()` 可为空，缺少明细时返回空字符串。通知不可取消，在下一刻由 Paper 主线程或 Folia 全局线程派发。访问实体前切回归属线程，避免监听器写回同一指标。停用或调度失败时可能跳过通知。事件只表示内存收到了增量，不能用于确认落盘或发奖。
+
+### 上报附属产量
+
+```java
+// 插件名为 Baker。在 onEnable 中注册一次，保存返回的句柄。
+var bread = FarmersDelightStatistics.get().register(this, "baker:bread");
+// 成功交付两块面包后调用一次。
+boolean accepted = bread.record(playerId, "minecraft:bread", 2);
+```
+
+键的命名空间必须是插件名的小写形式。同名注册会失败。玩家增量同时计入全服，带明细的增量也会计入总量，避免再报一遍。无玩家时传 `null`。只需要全服的附属也可用 `registerGlobal(plugin, key)` 获取 `BiConsumer<String, Long>`，无明细传空串。这种便捷写法不提供接收回执。
+
+统计关闭时仍可注册，重新开启后原句柄可用。`record` 返回 true 表示正数增量进入内存。数据库长期不可用且缓冲已满时会拒绝新键。需要提前注销时调用 `close()`，插件停用时 FD 也会自动注销。注销不删除历史数据。
 
 ## PlaceholderAPI 占位符
 

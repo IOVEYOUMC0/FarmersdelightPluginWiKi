@@ -360,10 +360,7 @@ it carries a `UUID`, not a `Player`.
 
 ### Admin command and placeholders
 
-`/fd buff give <buff> [level] [seconds] [player]` routes through `CustomBuffRegistry.apply`, which is why
-implementing `apply()` is what makes your buff grantable. A buff token resolves by exact namespaced id first,
-then by the short suffix (`tipsy` finds `brewinandchewin:tipsy`). `/fd buff clear` uses `clearAll` or removes
-one named buff directly.
+`/fd buff give <player> <buffId> [seconds] [level]` calls `CustomBuffRegistry.apply`. Implement `apply()` to support grants. Full IDs win, followed by the first matching short suffix. Use `/fd buff list [page]` to inspect exact IDs. `/fd buff clear <player> [buffId]` checks each selected active effect and reports actual removals, including partial success. See [Command permissions and examples](../../server-guide/en/commands.md).
 
 When PlaceholderAPI is installed, every registered buff is exposed under the `farmersdelight` identifier:
 
