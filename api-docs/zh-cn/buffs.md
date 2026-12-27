@@ -206,7 +206,7 @@ public final class MyAddon extends JavaPlugin {
 }
 ```
 
-注册以 `id()` 为键且幂等：用已存在的 id 再注册一次会替换掉旧条目，这正是热重载插件时自然会发生的行为。 注销有两个重载——`unregister(CustomBuff)`（按 id 匹配，所以传一个 id 相同的实例也行）和 `unregister(String id)`。Brewin' And Chewin' 在关闭时用的是字符串形式，因为它的 buff 是匿名类、没有留引用。
+注册以 `id()` 为键且幂等：用已存在的 id 再注册一次会替换掉旧条目，这正是热重载插件时自然会发生的行为。 注销有两个重载——`unregister(CustomBuff)` 只移除当前注册的那个实例（旧的残留实例不会误删继任者），`unregister(String id)` 按 id 移除当前条目。关闭时保留注册实例就用前一个，只有 id 时用字符串形式。
 
 {% hint style="warning" %}
 即使 FarmersDelight 配置里把 buff 系统整体关掉，注册照样成功，只是在管理员重新打开之前不会有任何授予发生。 不要把注册这一步用 `isSystemEnabled()` 包起来。
@@ -219,8 +219,8 @@ public final class MyAddon extends JavaPlugin {
 | 方法                                                         | 返回                 | 说明                                                    |
 | ---------------------------------------------------------- | ------------------ | ----------------------------------------------------- |
 | `register(CustomBuff buff)`                                | `void`             | buff 为 null 或 `id()` 为 null 时抛 `NullPointerException` |
-| `unregister(CustomBuff buff)`                              | `void`             | 不存在或为 null 时空操作                                       |
-| `unregister(String id)`                                    | `void`             | 不存在或为 null 时空操作                                       |
+| `unregister(CustomBuff buff)`                              | `void`             | 仅当 `buff` 是当前注册实例时移除；不存在、为 null 或已被替换时空操作 |
+| `unregister(String id)`                                    | `void`             | 移除该 id 的当前条目；不存在或为 null 时空操作 |
 | `all()`                                                    | `List<CustomBuff>` | 底层写时复制列表的不可变视图；每次调用不分配对象，可在并发注册时安全遍历                  |
 | `byId(String id)`                                          | `CustomBuff`       | 未注册返回 `null`；O(1)                                     |
 | `isSystemEnabled()`                                        | `boolean`          | 对应 `buff-config.yml` 中的 `enabled`                       |
@@ -307,7 +307,7 @@ CustomBuffRegistry.syncState(player, ExampleCustomBuff.ID);
 
 ### 管理指令与占位符
 
-`/fd buff give <玩家> <效果ID> [秒数] [等级]` 调用 `CustomBuffRegistry.apply`，需要附属实现 `apply()`。先匹配完整 ID，再取第一个短名匹配项。同名时用 `/fd buff list [页码]` 查看并指定完整 ID。`/fd buff clear <玩家> [效果ID]` 会逐项检查目标的生效状态并反馈实际清除数，包括部分成功的情况。权限及示例见[指令指南](../../server-guide/zh-cn/commands.md)。
+`/fd buff give <玩家> <效果ID> [秒数] [等级]` 调用 `CustomBuffRegistry.apply`，需要附属实现 `apply()`。完整 ID 优先匹配，唯一短名也可以使用。短名有歧义时不会自动选择，必须指定完整 ID。Tab 补全只列出完整命名空间 ID，唯一短名仍可手动输入。`/fd buff clear <玩家> [效果ID]` 会逐项检查目标的生效状态并反馈实际清除数，包括部分成功的情况。权限及示例见[指令指南](../../server-guide/zh-cn/commands.md)。
 
 装了 PlaceholderAPI 时，所有已注册 buff 都会暴露在 `farmersdelight` 标识符下：
 

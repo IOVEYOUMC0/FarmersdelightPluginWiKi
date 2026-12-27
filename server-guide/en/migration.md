@@ -28,6 +28,10 @@ id as a stable save key:
 - Keep ids stable across your own edits if you use discovery, or accept that a rename resets that recipe's
   unlock state.
 
+### Back up discovery progress
+
+Stop the server completely. Back up `plugins/FarmersDelight/recipe-discovery.db` with its `-wal` and `-shm` sidecars if present. Legacy `recipe-discovery.yml` is imported only on the first successful initialization. Later edits to it do not restore progress. Back up player data for favorites and recent recipes. After restarting, check `/fd stats doctor` and `/fd recipe discovery status playerName`.
+
 ## Config auto-migrates renamed keys
 
 On every startup FarmersDelight reconciles your `config.yml` against the one the running build ships, **without

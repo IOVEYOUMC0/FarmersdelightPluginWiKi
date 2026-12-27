@@ -224,9 +224,9 @@ public final class MyAddon extends JavaPlugin {
 
 Registration is keyed by `id()` and is idempotent: registering a second buff with an id already present
 replaces the previous entry, which is what a live plugin reload naturally produces. `unregister` exists in two
-forms — `unregister(CustomBuff)` (matched by id, so an equal-id instance works) and `unregister(String id)`.
-Brewin' And Chewin' uses the string form on disable because its buffs are anonymous classes it does not keep
-references to.
+forms — `unregister(CustomBuff)` removes only the exact registered instance (a stale instance cannot remove
+its replacement) and `unregister(String id)` removes whatever is currently registered under the id. Keep the
+registered instance and use the first form on disable, or use the string form when you only have the id.
 
 Registration works even when the buff system is switched off in FarmersDelight's config; you simply get no
 grants until an admin switches it back on. Never make registration conditional on `isSystemEnabled()`.
@@ -238,8 +238,8 @@ All methods are static on `CustomBuffRegistry`.
 | Method | Returns | Notes |
 | --- | --- | --- |
 | `register(CustomBuff buff)` | `void` | throws `NullPointerException` on a null buff or null `id()` |
-| `unregister(CustomBuff buff)` | `void` | no-op when absent or null |
-| `unregister(String id)` | `void` | no-op when absent or null |
+| `unregister(CustomBuff buff)` | `void` | removes only when `buff` is the currently registered instance; no-op when absent, null, or replaced |
+| `unregister(String id)` | `void` | removes the current entry for `id`; no-op when absent or null |
 | `all()` | `List<CustomBuff>` | unmodifiable view over the live copy-on-write list; no allocation per call, safe to iterate during a concurrent register |
 | `byId(String id)` | `CustomBuff` | `null` when not registered; O(1) |
 | `isSystemEnabled()` | `boolean` | mirrors `enabled` in `buff-config.yml` |
@@ -360,7 +360,7 @@ it carries a `UUID`, not a `Player`.
 
 ### Admin command and placeholders
 
-`/fd buff give <player> <buffId> [seconds] [level]` calls `CustomBuffRegistry.apply`. Implement `apply()` to support grants. Full IDs win, followed by the first matching short suffix. Use `/fd buff list [page]` to inspect exact IDs. `/fd buff clear <player> [buffId]` checks each selected active effect and reports actual removals, including partial success. See [Command permissions and examples](../../server-guide/en/commands.md).
+`/fd buff give <player> <buffId> [seconds] [level]` calls `CustomBuffRegistry.apply`. Implement `apply()` to support grants. Full IDs take priority, and a unique short name is also accepted. Ambiguous short names are rejected instead of selecting the first registration, so use the full ID. Tab completion lists full namespaced IDs only, while a unique short name can still be typed manually. Use `/fd buff list [page]` to inspect exact IDs. `/fd buff clear <player> [buffId]` checks each selected active effect and reports actual removals, including partial success. See [Command permissions and examples](../../server-guide/en/commands.md).
 
 When PlaceholderAPI is installed, every registered buff is exposed under the `farmersdelight` identifier:
 

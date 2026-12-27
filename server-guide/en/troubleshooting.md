@@ -74,8 +74,9 @@ Placed skillets poll up to 512 tracked pans every 4 ticks by default. Exceeding 
 
 ## Profile individual features
 
-Players and console senders with `farmersdelight.command` and `farmersdelight.admin` can run `/fd stats profile 200 all`, about 10 seconds at normal TPS. `/fd perf` aliases `/fd stats`. Both regular and debug builds support sampling without verbose logging. A second profile is refused while one is running. The session still stops if the player moves or logs out.
+Players and console senders with `farmersdelight.command` and `farmersdelight.admin` can run `/fd stats profile 200 all`, about 10 seconds at normal TPS. Both regular and debug builds support sampling without verbose logging. A second profile is refused while one is running. The session still stops if the player moves or logs out.
 
+- Start with `/fd stats doctor` to check recipe loading, storage, queues and restart notices. This read-only check leaves profiling unchanged.
 - `/fd stats` shows current activity and whether sampling has started, is running or has finished. The console has no current world.
 - `/fd stats details [page]` shows the current or last sample. Dispatch timings include P50, P95 and P99 when history exists. The panel lists features with recorded calls and up to five measured pot hotspots.
 - `/fd stats addon [--page=N]` lists the available reports. Only a player can request `/fd stats addon <id> [page]`. Use `/fd version` for the plugin list.
@@ -93,10 +94,11 @@ Players and console senders with `farmersdelight.command` and `farmersdelight.ad
 | `serialization_lock` | Instrumented save-lock acquisition, excluding outer locks already held |
 | `inventory_holder` | Instrumented `getHolder(false)` queries |
 | `recipe_match` | One cooking pot or cutting board recipe lookup |
+| `recipe_fill` | One cooking pot fill request including ingredient selection, transfers and early returns |
 | `station_tick` | One cooking pot tick pass for a registered pot |
 | `gui_refresh` | One recipe-viewer list/detail screen refresh |
 
-For example, use `/fd stats profile 600 handheld` for handheld load, then `/fd stats profile 600 handheld_display` for display refreshes. Duration is clamped to 20-12000 ticks; defaults are 200 ticks and `all`. Results include calls, calls per second, total/average/maximum time and P95. Times are milliseconds; call rates use actual elapsed time. A missing feature row means no calls were recorded for that feature in this sample. Check the selected filter and workload.
+For example, use `/fd stats profile 600 handheld` for handheld load, then `/fd stats profile 600 handheld_display` for display refreshes. Duration is clamped to 20-12000 ticks; defaults are 200 ticks and `all`. Results include calls, calls per second, total/average/maximum time and P50, P95 and P99. Times are milliseconds; call rates use actual elapsed time. A missing feature row means no calls were recorded for that feature in this sample. Check the selected filter and workload.
 
 Each feature retains the latest 4096 calls for percentiles; counts, totals and maxima cover the entire profile. Pot hotspots include world and coordinates, retain the first 4096 pots encountered, and report omitted calls. When sampling is off, no timer calls, sample recording, additional full-player scans or per-tick logs are added.
 
@@ -104,7 +106,7 @@ Feature timing runs on the executing thread and counts calls that start and fini
 
 Building with `-PdebugTools=true` produces `farmersdelight-<version>-debug.jar` with the `/fd debugtools` scene tools. Release builds produce `farmersdelight-<version>.jar`. These are the same plugin: install only one.
 
-For a small manual load, use `/fd debugtools test cooking_pot 64 200`, `skillet`, `stove` or `all`. It creates nearby test stations in slices and starts sampling; each slice handles at most 16 positions. Use `/fd debugtools undo` to clean up or `/fd debugtools stop` to stop an unfinished batch.
+In a dedicated test area, use `/fd debugtools scenario cooking_pot 64 200 100` to prepare up to 64 pots, let them run for 100 ticks, then sample for 200 ticks. Check the number actually activated before comparing runs. `/fd debugtools stop` ends the current test. Use `/fd debugtools undo` as the same player to clean up the latest batch before creating another or restarting. See [scenario parameters](../../api-docs/en/debug-tools.md).
 
 Use `/fd debugtools test handheld 200 200` for simulated computation load: count independent sessions, without held items, repeated right-clicking or nearby heat. It consumes no player items. The result reports updates, display builds, completions and computation time per simulated tick. It covers slot matching, progress, display copies and completion recipe checks; it excludes networking, experience events, live inventories and Folia region dispatch, and is not the MSPT of 200 real players. It uses the loaded beef campfire recipe time. `stop` reports the partial sample and ends it; logout cleans up. Use `/fd stats profile 200 handheld` and `handheld_display` for real handheld sessions.
 

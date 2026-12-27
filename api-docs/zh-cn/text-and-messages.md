@@ -16,7 +16,7 @@ icon: text
 
 1. 替换 `{key}` 字符串占位符。
 2. 按查看者的语言解析 `<l10n:>` / `<lang:>` 翻译标签。
-3. 解析 CraftEngine 的 `<image:ns:id>` 与 `<shift:N>` 图片标签，转成图片字体输出。
+3. 解析 CraftEngine 的 `<image:ns:id>` / `<glyph:ns:id>` / `<shift:N>` / `<offset:N>` 标签，转成图片字体输出。
 4. 解析 MiniMessage 与传统 (`&` / `§`) 颜色代码。
 
 `viewer` 允许传 null，此时使用默认语言。
@@ -29,9 +29,12 @@ icon: text
 | `render(String template, Player viewer, Map<String, String> placeholders)`                                    | `Component`       | 替换 `{key}`。                                                |
 | `render(String template, Player viewer, Map<String, String> placeholders, Map<String, Component> components)` | `Component`       | 额外拼入 `{key}` 的 Component 占位符。                              |
 | `buildLore(List<String> templates, Player viewer, Map<String, String> placeholders)`                          | `List<Component>` | 一行模板一行结果，并显式关掉斜体。                                          |
-| `resolveGlyphs(String text)`                                                                                  | `String`          | 只解析 `<image:>` / `<shift:N>`，其它原样保留。                       |
+| `resolveGlyphs(String text)`                                                                                  | `String`          | 解析 `<image:>` / `<glyph:>`（可带行列）和 `<shift:>` / `<offset:>`；其它原样保留。 |
 | `glyph(String glyphId)`                                                                                       | `Component`       | 单个 CraftEngine 图片字形；id 解析不出来时返回空 Component。                |
+| `glyph(String glyphId, int row, int column)`                                                                  | `Component`       | 按从零开始的行列选图；缺失格或负坐标返回空 Component。 |
 | `shift(int pixels)`                                                                                           | `String`          | 横向像素偏移字形串，可直接嵌进模板。                                         |
+| `shift(double pixels)`                                                                                        | `String`          | 当前 CE 字体支持时按百分之一像素偏移；整数模式取最近像素；非有限或越界输入返回空串。 |
+| `offset(double pixels)`                                                                                       | `Component`       | 携带 `shift(double)` 的组件。 |
 | `serverText(String key)`                                                                                      | `String`          | **服务端**默认语言的纯文本。                                           |
 | `serverComponent(String key, Object... args)`                                                                 | `Component`       | `serverText` 用位置参数 `%s` 格式化后包成 `Component.text`。           |
 | `translatable(String key, Object... args)`                                                                    | `Component`       | `Component.translatable`，由各客户端按自己的语言渲染，并带服务端解析出的 fallback。 |
@@ -49,6 +52,8 @@ Component line = FarmersDelightText.render("<gray>Contains {fluid}", viewer, nul
 ```java
 String glyph = FarmersDelightText.resolveGlyphs("<image:brewinandchewin:icon_" + slug + ">");
 ```
+
+小数偏移与行列取图由 `font-components` 能力覆盖：使用 double/行列重载前先探测。`<image:ns:id:row:column>` 与 `<glyph:ns:id:row:column>` 按从零开始的行列选格；省略坐标时选第 0 行第 0 列。
 
 ### serverText、serverComponent 和 translatable 怎么选
 

@@ -23,6 +23,13 @@ death event as well.
 ## API
 
 ```java
+public static boolean register(Plugin owner, String entityType, String normalItemId, String burningItemId,
+                               double chance, double lootingMultiplier,
+                               List<String> toolItems, List<String> toolTags);
+
+public static boolean register(Plugin owner, String entityType, String normalItemId, String burningItemId,
+                               double chance, double lootingMultiplier);
+
 public static boolean register(String entityType, String normalItemId, String burningItemId,
                                double chance, double lootingMultiplier,
                                List<String> toolItems, List<String> toolTags);
@@ -30,10 +37,16 @@ public static boolean register(String entityType, String normalItemId, String bu
 public static boolean register(String entityType, String normalItemId, String burningItemId,
                                double chance, double lootingMultiplier);
 
+public static boolean     unregister(Plugin owner, String entityType);
 public static boolean     unregister(String entityType);
 public static Set<String> entityTypesWithRules();
 public static boolean     hasRule(String entityType);
 ```
+
+The `Plugin owner` overloads register an owned rule (`owned-addon-registrations`). Only the same plugin instance
+can update or remove it. The overloads without an owner manage unowned rules; neither an unowned call nor a
+different plugin can replace or withdraw an owned rule. Call the owner overloads from `onEnable` and the owner
+`unregister` from `onDisable`.
 
 ### register
 
@@ -47,11 +60,12 @@ public static boolean     hasRule(String entityType);
 | `toolItems` | item ids that count as the harvesting tool. Empty or `null` falls back to the plugin's knife definition |
 | `toolTags` | item tag ids that count as the harvesting tool, written **without** the leading `#`. Empty or `null` falls back to the plugin's knife definition |
 
-Returns `false` when FarmersDelight is unavailable (not loaded, or not enabled) or `entityType` is null
-or blank. Otherwise `true`.
+Returns `false` when FarmersDelight is unavailable (not loaded, or not enabled), `entityType` is null or blank,
+`owner` is null on an owner overload, or the entity type already has a rule owned by another plugin (or is an
+owned rule when called through a legacy overload). Otherwise `true`.
 
-**There is one rule per entity type, not a list.** Registering for a type that already has a rule
-replaces it.
+**There is one rule per entity type, not a list.** Registering again with the same owner (or through the
+legacy unowned overloads) replaces the previous rule; a different owner cannot replace an owned rule.
 
 The five-argument overload is the seven-argument one with `null, null` for the tool matchers, so the
 rule uses the plugin's knife definition: the configured knife items and tags plus any CraftEngine tag an
@@ -76,8 +90,9 @@ FarmersDelightKnifeDrops.register(
 
 ### unregister
 
-Removes a rule previously added by `register`. Returns `true` when a rule registered *by this facade*
-existed for that entity type.
+Removes a rule previously added by `register`. Returns `true` when a matching rule existed for that entity
+type and was owned by the same plugin instance (for the owner overload) or was unowned (for the legacy
+overload).
 
 It only touches rules registered through this facade. The pack-defined drops are separate CraftEngine
 loot entries and cannot be removed from here — override those by editing the pack, or by adding your own

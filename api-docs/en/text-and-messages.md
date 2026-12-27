@@ -17,7 +17,7 @@ hand-rolls its text ends up showing literal `<image:brewinandchewin:icon_stout>`
 
 1. `{key}` string placeholders are substituted.
 2. `<l10n:>` / `<lang:>` translation tags are resolved for the viewer's locale.
-3. CraftEngine `<image:ns:id>` and `<shift:N>` glyph tags are resolved to image-font output.
+3. CraftEngine `<image:ns:id>` / `<glyph:ns:id>` / `<shift:N>` / `<offset:N>` tags are resolved to image-font output.
 4. MiniMessage and legacy (`&` / `§`) color codes are parsed.
 
 The `viewer` parameter may be null, in which case the default locale is used.
@@ -30,9 +30,12 @@ The `viewer` parameter may be null, in which case the default locale is used.
 | `render(String template, Player viewer, Map<String, String> placeholders)` | `Component` | Substitutes `{key}`. |
 | `render(String template, Player viewer, Map<String, String> placeholders, Map<String, Component> components)` | `Component` | Also splices `{key}` Component placeholders. |
 | `buildLore(List<String> templates, Player viewer, Map<String, String> placeholders)` | `List<Component>` | One rendered line per template, italic explicitly disabled. |
-| `resolveGlyphs(String text)` | `String` | Resolves only `<image:>` / `<shift:N>`; leaves everything else alone. |
+| `resolveGlyphs(String text)` | `String` | Resolves `<image:>` / `<glyph:>` (optional row/column) and `<shift:>` / `<offset:>`; leaves everything else alone. |
 | `glyph(String glyphId)` | `Component` | A single CraftEngine image glyph; empty when the id cannot be resolved. |
+| `glyph(String glyphId, int row, int column)` | `Component` | Zero-based cell of a CraftEngine image; missing cells and negative coordinates produce an empty component. |
 | `shift(int pixels)` | `String` | A horizontal pixel-shift glyph string for embedding in a template. |
+| `shift(double pixels)` | `String` | A horizontal pixel shift in hundredths of a pixel where the active CE font supports it; integer fonts round to the nearest pixel. Empty for non-finite or out-of-range input. |
+| `offset(double pixels)` | `Component` | A component carrying `shift(double)`. |
 | `serverText(String key)` | `String` | Plain text in the **server's** default locale. |
 | `serverComponent(String key, Object... args)` | `Component` | `serverText` formatted with positional `%s` args, wrapped in `Component.text`. |
 | `translatable(String key, Object... args)` | `Component` | `Component.translatable` rendered in each **client's** locale, with a server-resolved fallback. |
@@ -52,6 +55,10 @@ CraftEngine icon into a string it then deserializes itself:
 ```java
 String glyph = FarmersDelightText.resolveGlyphs("<image:brewinandchewin:icon_" + slug + ">");
 ```
+
+Fractional shifts and indexed cells are covered by the `font-components` feature: check it before using the
+double/row-column overloads. `<image:ns:id:row:column>` and `<glyph:ns:id:row:column>` select a cell; omitting
+the coordinates selects row 0, column 0.
 
 ### Choosing between serverText, serverComponent and translatable
 

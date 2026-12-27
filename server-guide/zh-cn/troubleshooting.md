@@ -70,8 +70,9 @@ debug:
 
 ## 按功能采样性能
 
-持有 `farmersdelight.command` 和 `farmersdelight.admin` 的玩家或控制台可执行 `/fd stats profile 200 all`，正常 TPS 下约 10 秒。`/fd perf` 是 `/fd stats` 的别名。普通和调试构建都可直接采样，无须开启详细日志。采样期间再次启动会被拒绝。发起玩家移动或离线不影响自动停止。
+持有 `farmersdelight.command` 和 `farmersdelight.admin` 的玩家或控制台可执行 `/fd stats profile 200 all`，正常 TPS 下约 10 秒。普通和调试构建都可直接采样，无须开启详细日志。采样期间再次启动会被拒绝。发起玩家移动或离线不影响自动停止。
 
+- 先用 `/fd stats doctor` 检查配方加载、存储、异步队列和重启提示。只读诊断不启动采样。
 - `/fd stats` 查看实时运行情况和采样状态，包括未开始、采样中和已有结果。控制台没有当前世界。
 - `/fd stats details [页码]` 查看本次或上一轮采样。有调度历史时显示 P50、P95、P99，并按记录展示有调用的功能和最多五个热点厨锅。
 - `/fd stats addon [--page=N]` 列出统计入口。只有玩家可以执行 `/fd stats addon <ID> [页码]`。查插件列表和版本请用 `/fd version`。
@@ -89,10 +90,11 @@ debug:
 | `serialization_lock` | 已接入保存锁的获取耗时，不含外层已持有的锁 |
 | `inventory_holder` | 已接入的 `getHolder(false)` 查询 |
 | `recipe_match` | 一次厨锅或砧板配方查找 |
+| `recipe_fill` | 一次厨锅填充请求，包含选料、移入和提前返回 |
 | `station_tick` | 已注册厨锅的一次 tick 更新 |
 | `gui_refresh` | 一次配方查看器列表/详情界面刷新 |
 
-例如 `/fd stats profile 600 handheld` 观察手持负载，再用 `/fd stats profile 600 handheld_display` 检查显示刷新。时长范围为 20 至 12000 tick；省略时长为 200，省略功能为 `all`。采样结束输出调用数、每秒调用数、累计/平均/最大耗时和 P95。全部耗时以毫秒表示，调用率使用实际经过时间。没有对应功能行表示本轮未记录到该功能的调用，请核对采样范围和实际负载。
+例如 `/fd stats profile 600 handheld` 观察手持负载，再用 `/fd stats profile 600 handheld_display` 检查显示刷新。时长范围为 20 至 12000 tick；省略时长为 200，省略功能为 `all`。采样结束输出调用数、每秒调用数、累计、平均、最大耗时及 P50、P95、P99。全部耗时以毫秒表示，调用率使用实际经过时间。没有对应功能行表示本轮未记录到该功能的调用，请核对采样范围和实际负载。
 
 每个功能只保留最近 4096 次调用用于分位计算，总次数、累计和最大值覆盖整次采样。厨锅热点带世界和坐标，最多跟踪先遇到的 4096 个锅，超限会提示遗漏调用数。采样关闭时不调用计时器、不记录样本，也不增加全玩家扫描或逐 tick 日志。
 
@@ -100,7 +102,7 @@ debug:
 
 `-PdebugTools=true` 构建会额外生成 `farmersdelight-<version>-debug.jar`，包含 `/fd debugtools` 造景工具；普通包仍为 `farmersdelight-<version>.jar`。两者是同一个插件，只安装其中一个。
 
-小规模手动测试可用 `/fd debugtools test cooking_pot 64 200`、`skillet`、`stove` 或 `all`。它在玩家附近分批创建测试工作站并自动采样；每批最多处理 16 个位置。用 `/fd debugtools undo` 清理，或用 `/fd debugtools stop` 停止尚未完成的批次。
+在专用测试区域可用 `/fd debugtools scenario cooking_pot 64 200 100` 分批准备最多 64 口厨锅，先运行 100 tick，再采样 200 tick。比较多轮结果时先核对实际激活数量。`/fd debugtools stop` 停止当前测试。开始下一批测试或重启前，由发起者执行 `/fd debugtools undo` 清理最近一批。见[场景参数](../../api-docs/zh-cn/debug-tools.md)。
 
 手持计算负载使用 `/fd debugtools test handheld 200 200`：按数量模拟独立会话，无需手持物品、持续右键或附近热源，不消耗玩家物品。输出更新、显示构建、完成次数和每模拟 tick 计算耗时；仅覆盖槽位匹配、进度、显示副本及配方完成核对，不包含网络、经验事件、真实背包或 Folia 多区域派发，不能当作 200 位真实玩家的 MSPT。模拟使用已加载的生牛肉营火配方原始时间；`stop` 输出当前结果并结束，退出时清理。真实手持链路继续用 `/fd stats profile 200 handheld` 和 `handheld_display` 采样。
 

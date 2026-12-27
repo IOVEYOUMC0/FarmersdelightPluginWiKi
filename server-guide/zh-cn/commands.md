@@ -13,10 +13,12 @@
 | 帮助与基础版本 | `/fd help`、`/fd version` 或 `/fd ver` | 无 |
 | 版本详情与诊断 | `/fd version [页码]` | `farmersdelight.admin` |
 | 查看配方 | `/fd recipe [类型]`，别名 `recipes` | `farmersdelight.command.recipe`，仅玩家 |
+| 搜索与手持查询 | `/fd recipe search [类型] 关键词`、`/fd recipe hand [类型]` | 配方权限，仅玩家 |
+| 收藏与最近查看 | `/fd recipe favorites [类型]`、`/fd recipe recent [类型]` | 配方权限，仅玩家 |
 | 配方编辑器 | `/fd recipe edit <类型> [ID] [分组]` | 配方权限和 `farmersdelight.admin`，仅玩家，需启用编辑器 |
 | 管理配方发现 | `/fd recipe discovery …` | 配方权限，另需 `farmersdelight.command.recipe.discovery` 或 `farmersdelight.admin` |
 | 状态效果 | `/fd buff …`，别名 `effect` | `farmersdelight.admin`，需启用状态效果系统 |
-| 运行统计 | `/fd stats …`，别名 `perf` | `farmersdelight.admin` |
+| 运行统计与诊断 | `/fd stats …` | `farmersdelight.admin` |
 | 维护 | `/fd reload [目标]`、`/fd cleanup` | `farmersdelight.admin` |
 | 测试工具 | `/fd debugtools …` | `farmersdelight.admin`，仅调试构建 |
 
@@ -28,11 +30,17 @@
 
 **如何理解附属状态**
 
-- **已启用附属** 只统计向 FD 注册了内容、配方类型、状态效果或统计功能的插件。一个插件有多项注册也只算一次。
-- **关联插件** 包括声明依赖 FD、但没有检测到注册的插件。VillagersDelight 成功注册村民收割统计后会列在「已启用附属」中。
+- **已启用附属** 包括注册了附属描述、内容、配方类型、状态效果、调试工具或统计功能的插件。多项注册只计一次。VillagersDelight 可独立声明附属身份，无需开启收割统计。
+- **关联插件** 声明了 FD 依赖，尚未检测到注册。
 - **未启用** 只列出服务端仍可识别的插件。若找不到某个插件，先查看启动日志。
-- **兼容性** 只检查已知附属需要的 FD 接口。「正常」表示接口齐全，「缺少接口」表示至少一项要求未满足。「未知」表示暂时无法判断，第三方插件和独立运行的附属都可能显示这一项。
+- **兼容性** 按附属声明的最低 FD 修订号和所需功能判断。「正常」表示要求均满足，「缺少接口」表示至少一项缺失。没有声明时显示「未知」。该结果不检查服务端版本或资源包是否正常加载。
 - 附属可独立选择版本号。判断兼容性请查看[各附属的 API 要求](../../api-docs/zh-cn/farmersdelight-api.md)和实际能力。没有统计入口的附属仍可正常运行。
+
+## 快速排查
+
+管理员可以在 `/fd stats` 里点击「诊断」，也可直接执行 `/fd stats doctor`（控制台输入 `fd stats doctor`）。可查看默认配方数量、配方发现、读取队列、待保存玩家、异步任务和数据包重启提示。附属计数只反映启用和 API 声明。异步拒绝数从启动开始累计。FD 工作站存档只检查目录前 256 项，`+` 表示下限，`?` 表示未知。先人工核对是否已发放，命令不会重放存档。
+
+搜索默认查厨锅，也接受 `board` 和已注册附属的完整类型 ID。附属手持查询比对展示输入物品，可能无法覆盖全部替代材料。收藏和最近查看支持 `pot` 和 `board`。
 
 ## 运行统计
 
@@ -42,12 +50,13 @@
 
 | 指令 | 用途 |
 | --- | --- |
+| `/fd stats doctor` | 采样期间也可执行只读检查。点击「运行统计」返回概览，点击「刷新」重新诊断 |
 | `/fd stats details [页码]` | 查看调度、异步任务、已采样功能和厨锅热点等数据 |
 | `/fd stats profile [tick数] [功能]` | 玩家或控制台启动全服采样。默认 `200 all`，一次只能运行一轮 |
 | `/fd stats addon [--page=N]` | 列出已注册的统计扩展 ID，玩家可点击查看 |
-| `/fd stats addon <ID> [页码]` | 读取指定扩展的状态，仅玩家。例如安装 BAC 并注册酒桶扩展后可用 `/fd stats addon keg` |
+| `/fd stats addon <ID> [页码]` | 控制台读取全局计数，游戏内读取扩展状态和全局计数。例如安装 BAC 并注册酒桶扩展后可用 `/fd stats addon keg` |
 
-`status` 打开总览，`detail`、`sample`、`addons` 分别对应 `details`、`profile`、`addon`。功能耗时可能重叠，不能直接相加得到 MSPT。见[性能采样与调节](performance.md)。
+功能耗时可能重叠，不能直接相加得到 MSPT。见[性能采样与调节](performance.md)。
 
 ## 配方与解锁
 
@@ -72,7 +81,7 @@
 /fd buff clear <玩家> [效果ID]
 ```
 
-例如 `/fd buff give @s farmersdelight:comfort 100 1` 给自己 1 分 40 秒的舒适 I。默认 30 秒、I 级。`add` 和 `grant` 等同于 `give`，`remove` 等同于 `clear`。省略清除目标的效果 ID 会清除该玩家的所有 FD 注册效果。
+例如 `/fd buff give @s farmersdelight:comfort 100 1` 给自己 1 分 40 秒的舒适 I。默认 30 秒、I 级。效果可使用完整 ID 或唯一短名，短名冲突时必须使用完整 ID。Tab 补全只列出完整命名空间 ID，唯一短名仍可手动输入。`add` 和 `grant` 等同于 `give`，`remove` 等同于 `clear`。省略清除目标的效果 ID 会清除该玩家的所有 FD 注册效果。
 
 目标可以是在线玩家、`@a`（所有在线玩家）或 `@s`、`@p`（均为执行命令的玩家）。悬停查看完整 ID，点击列表项可预填给予指令。批量回执区分成功、失败和跳过的玩家，清除时另计实际移除的效果数。
 

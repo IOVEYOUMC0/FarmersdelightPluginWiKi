@@ -127,8 +127,12 @@ The complete set answered by the current build:
 | `stats-change-event` | Listen for accepted increments via `StatisticChangeEvent` |
 | `stats-cached-top` | Poll a leaderboard snapshot with `cachedTop` |
 | `debug-tools` | Debug tool extension hooks for `/fd debugtools` |
+| `addon-stats-snapshot` | Read player-independent global counters from registered addon debug extensions |
 | `villager-trades` | Runtime villager / wandering-trader trade registration (`FarmersDelightVillagerTrades`) |
 | `villager-trades-options` | Two-ingredient trades and merchant flags through `TradeOptions` (`experienceReward`, `ignoreDiscounts`, `demand`) |
+| `owned-addon-registrations` | Plugin-owned villager trades (including `TradeOptions` overloads) and knife drop rules. Pass the same plugin instance to update a registration or withdraw it during disable. Legacy overloads manage unowned entries. Trade withdrawal only affects future offer selection. |
+| `addon-descriptions` | Declare the minimum FD revision and the capabilities your addon requires for `/fd version`. |
+| `font-components` | Fractional offsets, offset components and zero-based image cells in `FarmersDelightText`. |
 | `durable-items` | Durability decoupled from the sword: the `farmersdelight:durable` item setting plus `FarmersDelightItems.damage(...)` |
 | `special-recipes` | Programmatic special-recipe registration (`registerSpecialRecipe` / `unregisterSpecialRecipe` / `specialRecipes`) with per-recipe display types |
 | `content-check` | CraftEngine content existence checks (`FarmersDelightContent`) |
@@ -149,6 +153,28 @@ The complete set answered by the current build:
 | `rule-registry` | Registerable station/crop rules and recipe conditions (`api.rule`) |
 | `compat-ce` | CraftEngine-pinned advanced access (`api.compat.ce`); not part of the neutral contract |
 
+### `FarmersDelightAddons` / `FarmersDelightText`
+
+Call `FarmersDelightAddons.register` from `onEnable` after checking the APIs your addon requires. The report uses the plugin instance for identity and its metadata for the name and version. Re-registering the same instance replaces the declaration. `description(owner)` reads it and `unregister(owner)` withdraws it. FD also removes it on disable. Without a declaration compatibility remains unknown. Registration does not enforce dependencies or grant access.
+
+```java
+import com.huidu.farmersdelight.api.FarmersDelightApi;
+import com.huidu.farmersdelight.api.addon.FarmersDelightAddons;
+import java.util.Set;
+import org.bukkit.plugin.java.JavaPlugin;
+
+public final class ExampleAddon extends JavaPlugin {
+    @Override
+    public void onEnable() {
+        if (FarmersDelightApi.get().hasFeature("addon-descriptions")) {
+            FarmersDelightAddons.register(this, 4, Set.of("compat-ce", "item-delivery-receipts"));
+        }
+    }
+}
+```
+
+`FarmersDelightText.shift(-1.25)` returns MiniMessage. `offset(-1.25)` returns a component. CE modern shift fonts support hundredths of a pixel. Integer fonts use the nearest pixel. `glyph("myaddon:panel", 1, 2)` selects row 1 and column 2, starting at zero. Missing cells resolve to empty text. `resolveGlyphs` accepts `<shift:-1.25>` and `<offset:-1.25>`, plus `<image:myaddon:panel:1:2>` and `<glyph:myaddon:panel:1:2>`. Check `font-components` before using these overloads.
+
 ### Current addon requirements
 
 These are development versions. The five FD-dependent addons target the `1.1.0-beta.1` API artifact. Their shared minimum runtime check is **API revision 4 or higher**, `compat-ce` and `item-delivery-receipts`. Check all three before using the corresponding methods.
@@ -156,10 +182,10 @@ These are development versions. The five FD-dependent addons target the `1.1.0-b
 | Addon | Version | Runtime FD requirement |
 | --- | --- | --- |
 | BrewinAndChewin | `1.1.0-beta.1` | Shared minimum |
-| CrabbersDelight | `1.0.3-beta.1` | Shared minimum |
+| CrabbersDelight | `1.0.3-beta.1` | Shared minimum plus `owned-addon-registrations` |
 | FruitsDelight | `0.1.0-alpha.1` | Shared minimum |
-| BarbequesDelight | `1.0.3-beta.1` | Shared minimum plus `region-task-settlement` |
-| EndsDelight | `1.0.5-beta.1` | Shared minimum plus `region-task-settlement` |
+| BarbequesDelight | `1.0.3-beta.1` | Shared minimum plus `region-task-settlement` and `owned-addon-registrations` |
+| EndsDelight | `1.0.5-beta.1` | Shared minimum plus `region-task-settlement` and `owned-addon-registrations` |
 | VillagersDelight | `0.2.0-beta.1` | Optional FD dependency. CraftEngine is required |
 | FDAddonTemplate | `1.2.0` | Shared minimum. See [source pin and local builds](getting-started.md) |
 

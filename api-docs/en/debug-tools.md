@@ -13,7 +13,7 @@ Use `/fd stats profile 200 all` to measure feature timings. Replace `all` with `
 `handheld_display`, `cooking_pot`, `skillet` or `stove` to select one feature. Release builds support
 this command too. See [performance troubleshooting](../../server-guide/en/troubleshooting.md) for
 timing boundaries and interpretation. Debug builds use the `-debug.jar` suffix; install either the
-release or debug jar, never both. `/fd perf` always aliases `/fd stats`.
+release or debug jar, never both.
 
 Debug builds can create a small, local test load manually:
 
@@ -24,11 +24,33 @@ Debug builds can create a small, local test load manually:
 /fd debugtools test all 128 600
 ```
 
-The command places stations near the player, fills their test state, and starts a matching profile. It processes at most 16 positions per slice so the command does not occupy the server thread for one long operation. `count` is the number of positions and `ticks` is the profile duration (20-12000). Use `/fd debugtools undo` to remove the latest batch and `/fd debugtools stop` to stop an unfinished placement, activation, or handheld test. `all` expands the loaded capabilities listed below; handheld simulation stays separate.
+The command places stations near the player, fills their test state, and starts a matching profile. It processes at most 16 positions per slice so the command does not occupy the server thread for one long operation. `count` is the number of positions and `ticks` is the profile duration (20-12000). Use `/fd debugtools undo` to remove the latest batch and `/fd debugtools stop` to stop an unfinished placement, activation, profile, or handheld test. `all` expands the loaded capabilities listed below; handheld simulation stays separate.
+
+Use `scenario` to prepare a workload and optionally let it run before sampling:
+
+```text
+/fd debugtools scenario cooking_pot 64 600 100
+/fd debugtools scenario stove_blocked 32 1200
+/fd debugtools scenario handheld 200 200
+```
+
+The numbers are the requested count, sample length (20–12000 ticks) and optional warm-up (0–12000 ticks).
+The defaults are 64, 700 and 0. World scenarios report how many stations were prepared and activated, then start
+the warm-up. Keep the warm-up shorter than the cooking cycle to measure active cooking, as the stations keep
+processing during it.
+
+Run world scenarios in a dedicated test area. When sampling ends or you use `/fd debugtools stop`, the stations
+are available for inspection. Run `/fd debugtools undo` as the same player to clean up the latest batch before
+starting another or restarting the server. Undo only has access to in-memory batch history and skips locations
+it no longer recognizes as part of the batch. Keep regular inventories and player items out of test stations.
+
+Handheld warm-up advances the simulated sessions. Timing and counters start after warm-up. World profiles collect the selected FD timings across the
+server, including any matching activity outside the test area. Compare runs with similar workloads and use spark
+to measure server MSPT or an addon's own tick cost.
 
 Every fill and activation is verified: a fill is read back through the controller and an activation has to change the station. Anything that did not take effect counts as failed and is logged instead of being reported as a success; `test` ends with `activated N, M failed`.
 
-Use `/fd debugtools test handheld 200 200` for simulated computation load: count independent sessions, without held items, repeated right-clicking or nearby heat. It consumes no player items. The result reports updates, display builds, completions and computation time per simulated tick. It covers slot matching, progress, display copies and completion recipe checks; it excludes networking, experience events, live inventories and Folia region dispatch, and is not the MSPT of 200 real players. It uses the loaded beef campfire recipe time. `stop` reports the partial sample and ends it; logout cleans up. Use `/fd stats profile 200 handheld` and `handheld_display` for real handheld sessions.
+Use `/fd debugtools test handheld 200 200` for simulated computation load: count independent sessions, without held items, repeated right-clicking or nearby heat. It consumes no player items. The result reports updates, display builds, completions and computation time per simulated tick. It covers slot matching, progress, display copies and completion recipe checks; it excludes networking, experience events, live inventories and Folia region dispatch, and is not the MSPT of 200 real players. It uses the loaded beef campfire recipe time. `stop` reports the partial sample once sampling has started and ends it; stopping during warm-up discards the warm-up; logout cleans up. Use `/fd stats profile 200 handheld` and `handheld_display` for real handheld sessions.
 Recommended nested commands:
 
 ```text
@@ -36,7 +58,7 @@ Recommended nested commands:
 /fd debugtools recipe random all 16
 ```
 
-Only canonical commands are accepted. Legacy `placeRecipe`, `placeRecipeRandom`, `place recipe`, `place random`, `/fd debug` and target abbreviations have been removed. Undo cleans your latest batch and leftover basket test entities; consumed or collected items are not recovered. Stop is not a rollback.
+Only canonical commands are accepted. Legacy `placeRecipe`, `placeRecipeRandom`, `place recipe`, `place random`, `/fd debug` and target abbreviations have been removed. Undo cleans your latest batch and leftover basket test entities. Players keep anything they collected during the run.
 
 
 The `recipe validate` action checks loaded cooking-pot, cutting-board and integrated addon-station recipes for empty structure,
@@ -45,6 +67,12 @@ members. Parse failures are still reported by the normal `recipe.load_failed` lo
 
 It ends with one summary line, `Recipe setups verified: N, failed/skipped=M, loaded recipes for <type>=K - PASS/FAIL`:
 any unverified fill counts as a failure instead of staying buried in the per-station list.
+
+## Recipe and queue sampling
+
+Use `/fd debugtools profile recipe_fill 600` to measure pot filling including matching, transfers and early failures. Run separate `gui_refresh` and `recipe_match` profiles for viewer drawing and station matching. Perform the actions during sampling. Use `/fd debugtools stop` for a partial report.
+
+Dispatch and feature timings are separate. Reports include the percentile sample size, async submissions, completions and refusals during the window, and starting and ending queue depths. Completions may include older work. Endpoints do not reveal a peak between them. Regular builds support `/fd stats profile 600 recipe_fill`.
 
 ## Profile saves and serialization
 
@@ -56,7 +84,7 @@ any unverified fill counts as a failure instead of staying buried in the per-sta
 
 Requires a debug build and `farmersdelight.admin`; release builds can use `/fd stats profile 600 serialization`. The debug entry defaults to 600 ticks and accepts 20-12000. Only one server-wide session runs at a time, capturing executing calls across regions rather than filtering by the initiating player.
 
-Results cover live container saves, item NBT encoding, instrumented save-lock acquisition and holder queries with snapshots disabled. Rows show calls, average, P95, maximum and total time. Save hooks cover FD, BAC, CAB and BBQD; parked-tag passthrough skips live-save timing. Encoding can also occur in other instrumented paths such as item packing; lock timings exclude an outer lock already held by the caller.
+Results cover live container saves, item NBT encoding, instrumented save-lock acquisition and holder queries with snapshots disabled. Rows show calls, average, P50, P95, P99, maximum and total time. Save hooks cover FD, BAC, CAB and BBQD; parked-tag passthrough skips live-save timing. Encoding can also occur in other instrumented paths such as item packing; lock timings exclude an outer lock already held by the caller.
 
 Operate normally and wait for autosave; opening a GUI does not guarantee persistence. The details panel hides rows with no recorded calls. Extend the sample if needed. No save, chunk unload or reload is forced, and inventory contents are unchanged. Use `/fd stats details` to review the last sample after stopping. Nested rows are not additive MSPT and exclude whole CE chunk encoding, compression and disk writes. Use spark alongside these measurements for call stacks and GC.
 
@@ -75,10 +103,10 @@ that in `onEnable` without probing anything.
 | `all` operation | Actual scope |
 | --- | --- |
 | `place all` | FD pot, skillet, stove, blocked stove, board and basket; loaded BAC keg, BBQD grill/basin/tray and CAB crab_trap/worm_bin |
-| `activate all` / `test all` | Targets with activation support; board needs placement or a recipe setup, and handheld simulation is separate |
+| `activate all` / `test all` / `scenario all` | Targets with activation support. Use `place` or a recipe setup for cutting boards and select `handheld` explicitly for simulation |
 | `recipe place all <id>` / `recipe random all` | Search or sample loaded pot, board, keg, grill and basin recipes; each selected recipe retains its own station |
 
-Placement/test count is the total shared across targets; place multiplies it by layers, capped at 4096 by default. `all` refuses counts smaller than the number of target types. Protected, occupied, unloaded and non-owned positions are skipped. Help and completion show actual capabilities. Recipe grids remain horizontal with spacing 3.
+The placement, test or scenario count is the total shared across targets; place multiplies it by layers, capped at 4096 by default. `all` refuses counts smaller than the number of target types. Protected, occupied, unloaded and non-owned positions are skipped. Help and completion show actual capabilities. Recipe grids remain horizontal with spacing 3.
 
 Activation supplies test inputs without bypassing gameplay: worm bins receive one seed; crab traps receive cod bait and still need water and their normal interval; baskets receive one dropped test stack. BBQD tray/basin inputs exercise display work. Basin recipe setup fills its first requirement only: the second belongs in the player's offhand, with a stick in the main hand. Grills still require flipping and kegs require the recipe temperature. Repeated activation does not overwrite occupied storage.
 
@@ -258,6 +286,14 @@ public List<String> status(Player player) {
 FD inserts each status string as literal text into `{line}` after parsing `command.stats_addon_line`. The optional `{name}` placeholder holds the extension ID. Put colours in the language template. Return localised text for the player and omit credentials, private player information and server paths.
 
 Returning `null` is tolerated (treated as "no lines"), but an empty list is the documented way to opt out.
+
+### `Map<String, Long> metrics()`
+
+Requires feature id `addon-stats-snapshot`. Optional, with an empty map by default. Return global counters that do not depend on a player, world or region
+thread. `/fd stats addon <name>` shows these counters to the console, and players see them after the localized
+status lines. External plugins can call the method directly through the registered extension. Keys should use the
+extension namespace and remain stable, for example `brewinandchewin.tracked_kegs`. Return a new immutable map or
+an otherwise read-only view.
 
 ### `void cleanupBeforeUndo(Location location)`
 

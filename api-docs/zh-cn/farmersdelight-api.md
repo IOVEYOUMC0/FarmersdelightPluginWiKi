@@ -102,8 +102,12 @@ if (version >= 1) {
 | `stats-change-event` | 订阅已接受的统计增量 `StatisticChangeEvent` |
 | `stats-cached-top` | 通过 `cachedTop` 读取供展示的排行榜快照 |
 | `debug-tools`                 | `/fd debugtools` 的调试工具扩展挂点                                                                                                             |
+| `addon-stats-snapshot` | 读取已注册附属调试扩展提供的、与玩家无关的全局计数 |
 | `villager-trades`             | 运行时村民 / 流浪商人交易注册（`FarmersDelightVillagerTrades`）                                                                                      |
 | `villager-trades-options`     | 双支付物交易与商人标记：通过 `TradeOptions` 配置 `experienceReward`、`ignoreDiscounts`、`demand`                                                   |
+| `owned-addon-registrations` | 按插件实例注册村民交易（含 `TradeOptions` 重载）和刀具掉落。更新或在停用时撤销注册须传入同一插件实例。旧重载管理无所有者条目。撤销交易只影响后续报价选择。 |
+| `addon-descriptions` | 向 `/fd version` 声明附属所需的最低 FD 修订号和能力。 |
+| `font-components` | `FarmersDelightText` 支持小数偏移、偏移组件和按行列取图标。 |
 | `durable-items`               | 耐久能力与剑解耦：`farmersdelight:durable` 物品设置 + `FarmersDelightItems.damage(...)`                                                            |
 | `special-recipes`             | 程序化特殊配方注册（`registerSpecialRecipe` / `unregisterSpecialRecipe` / `specialRecipes`），支持逐配方展示类型                                          |
 | `content-check`               | CraftEngine 内容存在性检查（`FarmersDelightContent`）                                                                                         |
@@ -124,6 +128,28 @@ if (version >= 1) {
 | `rule-registry`              | 可注册的工作站/作物规则与配方条件（`api.rule`）                                  |
 | `compat-ce`                  | CraftEngine 固定的高级访问层（`api.compat.ce`）；不属于中立契约                    |
 
+### `FarmersDelightAddons` / `FarmersDelightText`
+
+在 `onEnable` 确认运行条件后调用 `FarmersDelightAddons.register`。报告以插件实例为标识，从插件元数据读取名称和版本。同一实例重复注册会替换声明。用 `description(owner)` 查询、`unregister(owner)` 撤销，停用时 FD 也会清理。无声明的附属显示兼容性未知。注册只用于报告，附属仍需自行检查启动条件。
+
+```java
+import com.huidu.farmersdelight.api.FarmersDelightApi;
+import com.huidu.farmersdelight.api.addon.FarmersDelightAddons;
+import java.util.Set;
+import org.bukkit.plugin.java.JavaPlugin;
+
+public final class ExampleAddon extends JavaPlugin {
+    @Override
+    public void onEnable() {
+        if (FarmersDelightApi.get().hasFeature("addon-descriptions")) {
+            FarmersDelightAddons.register(this, 4, Set.of("compat-ce", "item-delivery-receipts"));
+        }
+    }
+}
+```
+
+`FarmersDelightText.shift(-1.25)` 返回 MiniMessage，`offset(-1.25)` 返回组件。CE 现代偏移字体支持百分之一像素，整数模式取最近的像素。`glyph("myaddon:panel", 1, 2)` 按从零开始的行列取图标，缺失时返回空组件。`resolveGlyphs` 接受 `<shift:-1.25>`、`<offset:-1.25>`、`<image:myaddon:panel:1:2>` 和 `<glyph:myaddon:panel:1:2>`。使用新重载前探测 `font-components`。
+
 ### 当前附属依赖
 
 这里列出开发版本。五个硬依赖 FD 的附属以 `1.1.0-beta.1` 的 API 制品为编译目标。它们在运行时共用的最低要求是 **API 修订号至少为 4**，并提供 `compat-ce` 与 `item-delivery-receipts`。调用相关方法前应核对全部条件。
@@ -131,10 +157,10 @@ if (version >= 1) {
 | 附属 | 版本 | 运行时 FD 要求 |
 | --- | --- | --- |
 | BrewinAndChewin | `1.1.0-beta.1` | 共同最低要求 |
-| CrabbersDelight | `1.0.3-beta.1` | 共同最低要求 |
+| CrabbersDelight | `1.0.3-beta.1` | 共同最低要求，另需 `owned-addon-registrations` |
 | FruitsDelight | `0.1.0-alpha.1` | 共同最低要求 |
-| BarbequesDelight | `1.0.3-beta.1` | 共同最低要求，另需 `region-task-settlement` |
-| EndsDelight | `1.0.5-beta.1` | 共同最低要求，另需 `region-task-settlement` |
+| BarbequesDelight | `1.0.3-beta.1` | 共同最低要求，另需 `region-task-settlement` 与 `owned-addon-registrations` |
+| EndsDelight | `1.0.5-beta.1` | 共同最低要求，另需 `region-task-settlement` 与 `owned-addon-registrations` |
 | VillagersDelight | `0.2.0-beta.1` | FD 为可选依赖，必需 CraftEngine |
 | FDAddonTemplate | `1.2.0` | 共同最低要求，见[源码锁定与本地构建](getting-started.md) |
 

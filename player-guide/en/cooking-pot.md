@@ -80,29 +80,15 @@ did not record.
 
 Default cook time is 200 ticks (10 seconds); individual recipes set their own time.
 
-## The recipe viewer and the "craftable only" filter
+## Find, save and fill recipes
 
-You don't have to memorise recipes. Open the recipe viewer with:
-
-```
-/fd recipe
-```
-
-This lists every cooking pot recipe (and cutting board recipe) the server has. Click
-a recipe to see its ingredients, its container and its result.
-
-There is a **filter toggle** in the viewer:
-
-- **Showing all recipes** — every recipe is listed.
-- **Showing craftable recipes** — only recipes you can actually make right now are
-  shown, based on the ingredients in your inventory (plus whatever is already inside
-  the pot you opened the viewer from).
-
-> **Note:** the "craftable only" filter shows exactly the recipes you currently have
-> the ingredients for.
-
-When you open the viewer from a cooking pot, selecting a recipe can also pull the
-needed ingredients out of your inventory and into the pot for you.
+- Hold beef and run `/fd recipe hand pot` to find its uses. Use `board` for cutting board recipes. Try `/fd recipe search pot beef_stew` or search by result name or ingredient tag.
+- Right-click the filter and type a query in chat. Type `cancel` to return unchanged. Shift + right-click clears search and saved or recent filters.
+- Left-click the filter to show recipes with enough ingredients. Shift + left-click in a pot list to toggle recipes one unit short. Only backpack storage and pot inputs count. Check heat and serving containers separately.
+- Right-click a recipe to save or remove it. Left-click to view details. Open `/fd recipe favorites [pot|board]` or `/fd recipe recent [pot|board]`. Each station retains up to 64 favorites and 12 recently viewed recipes. Locked entries stay hidden in these lists.
+- Open a recipe from the pot. Left- or right-click the down arrow for one batch. **Shift + left-click** adds as many whole batches as possible. If you cannot make one batch, these clicks show what is missing and move nothing.
+- **Shift + right-click** adds the ingredients you have for one batch, even when some are missing. Hover to check what you still need. An incomplete batch leaves your bowls alone. If you have nothing to add, the pot stays as it is.
+- Before filling, the pot returns entire stacks of unrelated ingredients to your inventory. Matching ingredients stay in the pot. Serving containers and cooked food stay out of the refund. Make room for all returns first or the entire transfer is canceled. Nothing drops on the ground. Chat reports missing serving containers once the ingredients are complete.
 
 ## Getting the meal out
 

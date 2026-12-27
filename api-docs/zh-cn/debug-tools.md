@@ -10,7 +10,7 @@ FarmersDelight 有一条管理员命令 `/fd debugtools`，用于压力测试：
 
 对应的 feature id 是 `debug-tools`。
 
-按功能测量耗时使用 `/fd stats profile 200 all`，也可把 `all` 换成 `handheld`、`handheld_display`、`cooking_pot`、`skillet` 或 `stove`。普通版也支持此命令。参数、计时范围及结果含义见[性能排查](../../server-guide/zh-cn/troubleshooting.md)。debug 构建输出带 `-debug.jar` 后缀，只与普通包二选一安装；`/fd perf` 始终指向 `/fd stats`。
+按功能测量耗时使用 `/fd stats profile 200 all`，也可把 `all` 换成 `handheld`、`handheld_display`、`cooking_pot`、`skillet` 或 `stove`。普通版也支持此命令。参数、计时范围及结果含义见[性能排查](../../server-guide/zh-cn/troubleshooting.md)。debug 构建输出带 `-debug.jar` 后缀，只与普通包二选一安装。
 
 debug 构建可以在小范围手动制造测试负载：
 
@@ -21,11 +21,25 @@ debug 构建可以在小范围手动制造测试负载：
 /fd debugtools test all 128 600
 ```
 
-命令会在玩家附近分批放置测试工作站、填入测试内容、启动对应功能采样；每轮最多处理 16 个位置，避免命令本身长时间占用服务器线程。`count` 是测试位置数，`ticks` 是采样时长（20-12000）。完成后使用 `/fd debugtools undo` 清理最近一批，使用 `/fd debugtools stop` 停止尚未完成的放置、激活或手持测试。`all` 按已加载扩展的能力展开，范围见下表；手持模拟需单独运行。
+命令会在玩家附近分批放置测试工作站、填入测试内容、启动对应功能采样；每轮最多处理 16 个位置，避免命令本身长时间占用服务器线程。`count` 是测试位置数，`ticks` 是采样时长（20-12000）。完成后使用 `/fd debugtools undo` 清理最近一批，使用 `/fd debugtools stop` 停止尚未完成的放置、激活、采样或手持测试。`all` 按已加载扩展的能力展开，范围见下表；手持模拟需单独运行。
+
+`scenario` 分批准备测试工作站，可在采样前先运行一段时间。
+
+```text
+/fd debugtools scenario cooking_pot 64 600 100
+/fd debugtools scenario stove_blocked 32 1200
+/fd debugtools scenario handheld 200 200
+```
+
+三个数字依次是请求数量、采样时长（20–12000 tick）和预热时长（0–12000 tick），默认值依次为 64、700、0。世界场景先报告实际放置和激活结果，再开始预热。预热期间工作站会正常运行。要测烹饪过程，预热时间应短于烹饪周期。
+
+请在专用测试区域运行世界场景，避免向测试工作站放入玩家物品。采样结束或执行 `/fd debugtools stop` 后，可检查现场。开始下一批测试或重启前，由发起者执行 `/fd debugtools undo` 清理最近一批。撤销记录保存在内存中，无法确认仍属于该批次的位置会跳过。
+
+手持模拟在预热期间推进会话进度，预热结束后才开始计时和计数。世界场景按选中的 FD 功能采样，会计入测试区域外同类操作。对比时保持工作量一致，测全服 MSPT 或附属自身的 tick 耗时可配合 spark。
 
 填充与激活都会校验：填充后从控制器读回实际配方，激活必须真的改变工作站状态。未生效的填充/激活计入失败并写控制台，不会当作成功；`test` 结束时报告 `已激活 N 个，M 个失败`。
 
-手持计算负载使用 `/fd debugtools test handheld 200 200`：按数量模拟独立会话，无需手持物品、持续右键或附近热源，不消耗玩家物品。输出更新、显示构建、完成次数和每模拟 tick 计算耗时；仅覆盖槽位匹配、进度、显示副本及配方完成核对，不包含网络、经验事件、真实背包或 Folia 多区域派发，不能当作 200 位真实玩家的 MSPT。模拟使用已加载的生牛肉营火配方原始时间；`stop` 输出当前结果并结束，退出时清理。真实手持链路继续用 `/fd stats profile 200 handheld` 和 `handheld_display` 采样。
+手持计算负载使用 `/fd debugtools test handheld 200 200`：按数量模拟独立会话，无需手持物品、持续右键或附近热源，不消耗玩家物品。输出更新、显示构建、完成次数和每模拟 tick 计算耗时；仅覆盖槽位匹配、进度、显示副本及配方完成核对，不包含网络、经验事件、真实背包或 Folia 多区域派发，不能当作 200 位真实玩家的 MSPT。模拟使用已加载的生牛肉营火配方原始时间；`stop` 在采样开始后输出当前结果并结束，预热阶段停止会丢弃预热，退出时清理。真实手持链路继续用 `/fd stats profile 200 handheld` 和 `handheld_display` 采样。
 推荐层级指令：
 
 ```text
@@ -33,12 +47,18 @@ debug 构建可以在小范围手动制造测试负载：
 /fd debugtools recipe random all 16
 ```
 
-只保留上述命令结构；旧 `placeRecipe`、`placeRecipeRandom`、`place recipe`、`place random`、`/fd debug` 及目标缩写已移除。undo 清理自己的最近测试批次和篮子测试残留实体；已领取/消耗的物品不会恢复。stop 不是完整回滚。
+只保留上述命令结构；旧 `placeRecipe`、`placeRecipeRandom`、`place recipe`、`place random`、`/fd debug` 及目标缩写已移除。`undo` 清理自己的最近测试批次和篮子测试残留实体，已领取或消耗的物品无法撤销。
 
 
 `recipe validate` 会检查已加载的厨锅、砧板及已接入附属工作站配方是否为空、是否缺少成品/容器，以及标签是否解析不到任何原版物品、CraftEngine 物品或已注册的公共标签成员。解析阶段失败的配方仍会由常规 `recipe.load_failed` 日志报告。
 
 结束时输出一行汇总 `配方配置校验：N 个，失败/跳过=M，<type> 已加载配方=K - PASS/FAIL`（英文语言下为 `Recipe setups verified: ...`）：任何未验证的填充都计为失败（`FAIL`），不会只埋在逐条列表里。
+
+## 配方和队列采样
+
+用 `/fd debugtools profile recipe_fill 600` 记录厨锅填充请求（含匹配、交付与失败返回）。另开一轮 `gui_refresh` 测配方页绘制，或用 `recipe_match` 测工作站匹配。玩家应在采样期间执行相应操作。用 `/fd debugtools stop` 提前结束并查看已采样结果。
+
+报告区分调度与功能执行，显示分位数的实际样本量、窗口内异步提交、完成、拒绝和队列首尾值。完成数可能包含更早提交的任务。两个队列端点无法反映中间峰值。普通构建可用 `/fd stats profile 600 recipe_fill`。
 
 ## 保存和序列化采样
 
@@ -50,7 +70,7 @@ debug 构建可以在小范围手动制造测试负载：
 
 需要 debug 构建和 `farmersdelight.admin`；普通构建可用 `/fd stats profile 600 serialization`。debug 入口默认 600 tick，允许 20-12000 tick。采样器全服只运行一个会话，记录各区域真实调用，不按发起玩家筛选。
 
-四类结果是实时容器保存、物品 NBT 编码、已接入保存锁的获取耗时和关闭快照的 holder 查询；输出调用数、平均、P95、最大和累计耗时。保存入口覆盖 FD、BAC、CAB、BBQD；停放标签直接写回不进入实时保存计时。物品编码也可能发生在打包等其它已接入路径，锁获取不覆盖外层早已持有的锁。
+四类结果是实时容器保存、物品 NBT 编码、已接入保存锁的获取耗时和关闭快照的 holder 查询；输出调用数、平均、P50、P95、P99、最大和累计耗时。保存入口覆盖 FD、BAC、CAB、BBQD；停放标签直接写回不进入实时保存计时。物品编码也可能发生在打包等其它已接入路径，锁获取不覆盖外层早已持有的锁。
 
 正常操作并等待自动保存即可；打开 GUI 本身不保证触发持久化。详情会隐藏没有记录到调用的功能行，需要时延长采样。命令不主动保存、卸载或重载区块，不改库存。停止后可用 `/fd stats details` 查看上一轮结果。各行会嵌套，不能相加为 MSPT，也不包含 CE 整个区块编码、压缩及磁盘写入；配合 spark 定位调用栈和 GC。
 
@@ -64,10 +84,10 @@ debug 构建可以在小范围手动制造测试负载：
 | 命令中的 `all` | 实际范围 |
 | --- | --- |
 | `place all` | FD 厨锅、煎锅、炉灶、遮挡炉灶、砧板、篮子；已加载 BAC 酒桶、BBQD grill/basin/tray、CAB crab_trap/worm_bin |
-| `activate all` / `test all` | 上述具有激活入口的目标；砧板仅放置或配方准备，不包含手持模拟 |
+| `activate all` / `test all` / `scenario all` | 有激活入口的目标。砧板用放置或配方准备，手持模拟单独指定 `handheld` |
 | `recipe place all <id>` / `recipe random all` | 从厨锅、砧板、酒桶、烤架、配料盆的已加载配方中查找或随机选择；不会把每种工作站各复制一份 |
 
-`place/test` 的数量是批次总数，在目标间轮流分配；`place` 再乘层数，上限默认 4096，达到上限会截断。`all` 数量小于目标种类时拒绝执行；受保护、已有内容、未加载或非当前归属的位置会跳过。Tab 和帮助按实际能力列出目标。配方网格固定高度，每格间距 3。
+`place`、`test`、`scenario` 的数量是批次总数，在目标间轮流分配；`place` 再乘层数，上限默认 4096，达到上限会截断。`all` 数量小于目标种类时拒绝执行；受保护、已有内容、未加载或非当前归属的位置会跳过。Tab 和帮助按实际能力列出目标。配方网格固定高度，每格间距 3。
 
 `activate` 填入测试材料，仍执行正常业务规则：蚯蚓箱投一份种子，捕蟹笼填鳕鱼诱饵但仍需周围有水并等待捕获间隔，篮子生成一份物品触发吸取。BBQD tray/basin 填材料触发展示；配方准备中的盆只填第一需求，第二需求仍需玩家放副手，主手使用木棍。烤架仍需翻面，酒桶仍需满足配方温度；重复激活不覆盖已有内容。
 
@@ -239,6 +259,12 @@ public List<String> status(Player player) {
 FD 会先解析 `command.stats_addon_line` 语言模板，再把状态行当作普通文本填入 `{line}`。模板还可以用 `{name}` 显示扩展 ID。颜色请放在语言模板里。扩展应按玩家语言返回文本，并避免包含凭据、玩家隐私或服务器路径。
 
 返回 `null` 是被容忍的（等同于"没有行"），但文档化的退出方式是返回空列表。
+
+### `Map<String, Long> metrics()`
+
+需要 feature id `addon-stats-snapshot`。可选，默认返回空映射。这里返回不依赖玩家、世界或区域线程的全局计数。`/fd stats addon <name>` 会把这些
+计数显示给控制台，玩家则会在本地化状态行后看到它们。外部插件可以直接从已注册的扩展读取该方法。键应使用
+附属命名空间并保持稳定，例如 `brewinandchewin.tracked_kegs`。返回新的不可变映射或其他只读视图。
 
 ### `void cleanupBeforeUndo(Location location)`
 

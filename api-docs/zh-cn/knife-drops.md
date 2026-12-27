@@ -19,6 +19,13 @@ icon: sword
 ## 接口
 
 ```java
+public static boolean register(Plugin owner, String entityType, String normalItemId, String burningItemId,
+                               double chance, double lootingMultiplier,
+                               List<String> toolItems, List<String> toolTags);
+
+public static boolean register(Plugin owner, String entityType, String normalItemId, String burningItemId,
+                               double chance, double lootingMultiplier);
+
 public static boolean register(String entityType, String normalItemId, String burningItemId,
                                double chance, double lootingMultiplier,
                                List<String> toolItems, List<String> toolTags);
@@ -26,10 +33,13 @@ public static boolean register(String entityType, String normalItemId, String bu
 public static boolean register(String entityType, String normalItemId, String burningItemId,
                                double chance, double lootingMultiplier);
 
+public static boolean     unregister(Plugin owner, String entityType);
 public static boolean     unregister(String entityType);
 public static Set<String> entityTypesWithRules();
 public static boolean     hasRule(String entityType);
 ```
+
+带 `Plugin owner` 的重载注册归属规则（`owned-addon-registrations`），只有同一插件实例能更新或撤销。无 owner 的重载管理无归属规则；无归属调用或其它插件都不能替换或撤销有归属规则。请在 `onEnable` 使用 owner 重载注册、在 `onDisable` 使用 owner 重载撤销。
 
 ### register
 
@@ -43,9 +53,9 @@ public static boolean     hasRule(String entityType);
 | `toolItems`         | 算作收割工具的物品 id 列表。为空或 `null` 时回落到插件的小刀判定                         |
 | `toolTags`          | 算作收割工具的物品标签 id 列表，**不带**开头的 `#`。为空或 `null` 时回落到插件的小刀判定            |
 
-FarmersDelight 不可用（未加载或未启用）、或 `entityType` 为 null / 空白时返回 `false`，否则返回 `true`。
+FarmersDelight 不可用（未加载或未启用）、`entityType` 为 null/空白、owner 重载的 `owner` 为 null、或该实体类型已有其它插件拥有的规则（或无归属重载遇到有归属规则）时返回 `false`，否则返回 `true`。
 
-**每个实体类型只有一条规则，不是列表。** 对已有规则的类型再注册，是替换。
+**每个实体类型只有一条规则，不是列表。** 同一 owner（或无归属旧重载之间）再注册会替换旧规则；不同 owner 不能替换有归属规则。
 
 五参数重载就是七参数版本传 `null, null`，因此规则使用插件的小刀判定：配置的小刀物品与标签，加上物品自己声明的 CraftEngine 标签 —— 与包内规则用的是同一套判定。
 
@@ -68,7 +78,7 @@ FarmersDelightKnifeDrops.register(
 
 ### unregister
 
-移除此前通过 `register` 添加的规则。当该实体类型上存在**由本门面注册的**规则时返回 `true`。
+移除此前通过 `register` 添加的规则。当该实体类型上存在归属匹配的规则（owner 重载要求同一插件实例，旧重载要求无归属）并成功移除时返回 `true`。
 
 它只动本门面注册的规则。包内定义的掉落是独立的 CraftEngine 战利品条目，无法从这里移除——要改就走包，或自己新增一条战利品来源。
 

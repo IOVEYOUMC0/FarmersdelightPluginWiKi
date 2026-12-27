@@ -13,10 +13,12 @@ Every FD command requires `farmersdelight.command`, granted to everyone by defau
 | Help and basic version | `/fd help`, `/fd version` or `/fd ver` | None |
 | Full version and diagnostics | `/fd version [page]` | `farmersdelight.admin` |
 | View recipes | `/fd recipe [type]`, alias `recipes` | `farmersdelight.command.recipe`, players only |
+| Search and held item | `/fd recipe search [station] query`, `/fd recipe hand [station]` | Recipe permission, players only |
+| Saved and recent recipes | `/fd recipe favorites [station]`, `/fd recipe recent [station]` | Recipe permission, players only |
 | Edit recipes | `/fd recipe edit <type> [id] [group]` | Recipe permission and `farmersdelight.admin`, players only, editor enabled |
 | Recipe discovery | `/fd recipe discovery …` | Recipe permission plus either `farmersdelight.command.recipe.discovery` or `farmersdelight.admin` |
 | Buffs | `/fd buff …`, alias `effect` | `farmersdelight.admin`, buff system enabled |
-| Runtime stats | `/fd stats …`, alias `perf` | `farmersdelight.admin` |
+| Runtime stats and diagnostics | `/fd stats …` | `farmersdelight.admin` |
 | Maintenance | `/fd reload [target]`, `/fd cleanup` | `farmersdelight.admin` |
 | Test tools | `/fd debugtools …` | `farmersdelight.admin`, debug build only |
 
@@ -28,11 +30,17 @@ Every FD command requires `farmersdelight.command`, granted to everyone by defau
 
 **Reading addon states**
 
-- **Enabled addons** counts each active plugin that registered content, recipe types, buffs or stats with FD once.
-- **Related plugin** means an enabled plugin declares FD as a dependency but no registration was detected. VillagersDelight appears under **Enabled addons** once it registers its villager harvest counter.
+- **Enabled addons** counts an active plugin once if it registered a description, content, recipe types, buffs, debug tools or statistics. VillagersDelight can register its description independently of harvest statistics.
+- **Related plugin** means the plugin declares an FD dependency and FD found no registration.
 - **Disabled** covers plugins the server can still identify. Check the startup logs for missing plugins.
-- **Compatibility** checks the FD interfaces required by known addons. **OK** means all checked interfaces are available. **Missing API** flags an unmet requirement. **Unknown** means FD cannot verify the requirements, as can happen with third-party plugins.
+- **Compatibility** checks the minimum FD revision and features declared by the addon. **OK** means all requirements are met. **Missing API** flags an unmet requirement. **Unknown** means no declaration is available. Server and resource pack compatibility require separate checks.
 - Addons have independent version numbers. Compare the [addon API requirements](../../api-docs/en/farmersdelight-api.md) with the available features. An addon can work without a stats entry.
+
+## First checks
+
+Click **Diagnostics** in `/fd stats` or run `/fd stats doctor` (`fd stats doctor` in the console) to inspect default recipe counts, discovery storage, queued reads, unsaved players, async tasks and pending data pack restarts. Addon counts reflect enabled plugins with matching API declarations. Rejections are cumulative since startup. FD station archives are checked asynchronously for up to 256 directory entries. A plus sign denotes a lower bound and `?` means unavailable. Review delivery manually. The command never replays archives.
+
+Search defaults to `pot` and accepts `board` or a fully qualified addon type. Addon hand searches compare displayed inputs and may miss alternatives. Favorites and recent lists support pot and board.
 
 ## Runtime stats
 
@@ -42,12 +50,13 @@ Use `/fd stats` for runtime status and performance. To show a player's servings 
 
 | Command | Purpose |
 | --- | --- |
+| `/fd stats doctor` | Run read-only checks even during profiling. In game, return to the overview or refresh the report |
 | `/fd stats details [page]` | Inspect dispatch, async work, measured features and pot hotspots |
 | `/fd stats profile [ticks] [feature]` | Start a server-wide sample as a player or from the console. Defaults to `200 all`. One session can run at a time |
 | `/fd stats addon [--page=N]` | List registered extension IDs. Players can click an entry to inspect it |
-| `/fd stats addon <id> [page]` | Read one extension's status as a player. Try `/fd stats addon keg` when BAC has registered its keg extension |
+| `/fd stats addon <id> [page]` | Read global counters in console and the extension's status plus global counters in game. Try `/fd stats addon keg` when BAC has registered its keg extension |
 
-`status` opens the overview. `detail`, `sample` and `addons` are aliases of `details`, `profile` and `addon` respectively. Feature timings can overlap, so adding them together cannot give server MSPT. See [Performance diagnosis and tuning](performance.md).
+Feature timings can overlap, so adding them together cannot give server MSPT. See [Performance diagnosis and tuning](performance.md).
 
 ## Recipes and discovery
 
@@ -72,7 +81,7 @@ Use `/fd stats` for runtime status and performance. To show a player's servings 
 /fd buff clear <player> [buffId]
 ```
 
-For example, `/fd buff give @s farmersdelight:comfort 100 1` grants you Comfort I for 1:40. Defaults are 30 seconds and level I. `add` and `grant` alias `give`. `remove` aliases `clear`. Omitting the ID when clearing removes every active FD-registered buff from the target.
+For example, `/fd buff give @s farmersdelight:comfort 100 1` grants you Comfort I for 1:40. Defaults are 30 seconds and level I. Effects accept a full ID or a unique short name. Use the full ID when a short name conflicts. Tab completion lists full namespaced IDs only, while a unique short name can still be typed manually. `add` and `grant` alias `give`. `remove` aliases `clear`. Omitting the ID when clearing removes every active FD-registered buff from the target.
 
 Use an online name, `@a` for all online players, or `@s` and `@p` for the issuing player. Hover for a full ID and click a list entry to prepare a grant. Batch replies count successful, failed and skipped players separately. Clear operations also report the number of effects removed.
 

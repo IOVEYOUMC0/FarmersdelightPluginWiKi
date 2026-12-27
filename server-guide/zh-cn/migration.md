@@ -23,6 +23,10 @@ icon: arrows-rotate
 - **重命名**一个配方 id，会让发现系统把它看作全新配方——玩家在旧 id 上的「已解锁」状态就丢了。
 - 如果你用发现功能，自己编辑时请保持 id 稳定；否则就接受重命名会重置该配方的解锁状态。
 
+### 备份配方进度
+
+完整停服后备份 `plugins/FarmersDelight/recipe-discovery.db` 和同名的 `-wal`、`-shm` 文件（如存在）。旧 `recipe-discovery.yml` 仅在首次成功初始化时导入，随后修改旧文件不会恢复进度。升级前也要备份玩家数据，收藏和最近查看随玩家数据保存。重启后用 `/fd stats doctor` 和 `/fd recipe discovery status 玩家名` 核对。
+
 ## 配置自动迁移改名的键
 
 每次启动，FarmersDelight 都会拿你的 `config.yml` 与当前运行构建随包的那份对齐，而**不改动你设过的任何值**：

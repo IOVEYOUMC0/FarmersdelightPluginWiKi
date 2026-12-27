@@ -4,8 +4,7 @@
 
 Recipe discovery is per-player lock/unlock state for the recipe books. When it is enabled, recipes start locked
 and are revealed as a player unlocks them — by obtaining an ingredient or result, by an admin command, or
-through this API. It is **disabled by default**, and while disabled every recipe reads as unlocked and every
-call here is a harmless no-op.
+through this API. It is **disabled by default**, and disabling it makes every recipe visible and stops automatic discovery. Explicit API calls and admin commands still read and write progress.
 
 Locking affects **display only**. A locked recipe can still be crafted at the station; the book just does not
 show it.
@@ -16,12 +15,11 @@ Unlock state is stored per player as a set of strings, each one a type id and a 
 space:
 
 ```
-farmersdelight:cooking_pot farmersdelight:beef_stew
+farmersdelight:cooking_pot beef_stew
 brewinandchewin:keg strong_ale
 ```
 
-The file is `plugins/FarmersDelight/recipe-discovery.yml`, keyed by player UUID, each value a list of those
-strings.
+Progress lives in `plugins/FarmersDelight/recipe-discovery.db`. SQLite imports the legacy `recipe-discovery.yml` once on successful initialization. Use the registered recipe ID `beef_stew` for direct API calls. The result item has the separate ID `farmersdelight:beef_stew`.
 
 Three consequences an addon author has to internalise:
 
@@ -64,7 +62,7 @@ public void recipeDiscovery(Player player) {
     if (FarmersDelightRecipeDiscovery.isEnabled()) {
         FarmersDelightRecipeDiscovery.unlock(player, "fdaddon:example", "example");
         boolean known = FarmersDelightRecipeDiscovery.isUnlocked(player,
-                FarmersDelightRecipeDiscovery.TYPE_COOKING_POT, "farmersdelight:beef_stew");
+                FarmersDelightRecipeDiscovery.TYPE_COOKING_POT, "beef_stew");
         getLogger().fine("beef_stew unlocked=" + known);
     }
 }
@@ -77,16 +75,15 @@ public void recipeDiscovery(Player player) {
 `isUnlocked(player, typeId, recipeId)` — returns `true` when discovery is disabled, and `true` for a `null`
 player. It answers "may this player see it", not "is there a stored entry".
 
-`unlock(...)` — returns `true` only when the recipe was **newly** unlocked. A redundant unlock returns `false`,
-changes nothing and fires nothing.
+`unlock(...)` — returns `true` only when the recipe was **newly** unlocked. While the first read is pending, requests are queued and return `false`. Multiple edits to the same key are merged. Only a net change relative to storage fires an event.
 
 `lock(...)` — re-locks. Returns `void` here; a redundant lock is likewise a no-op.
 
 `unlockAll(player)` — unlocks every known recipe of every registered type, FarmersDelight's own included, and
-returns how many were newly unlocked.
+counts immediately confirmed unlocks. This can be zero during the first load.
 
 `unlockedOf(player, typeId)` — the recipe ids of that type the player has stored as unlocked. Careful: this
-reads stored state directly and does **not** consult `isEnabled()`. With discovery disabled, `isUnlocked`
+reads a possibly incomplete in-memory snapshot during the initial load and ignores `isEnabled()`. With discovery disabled, `isUnlocked`
 returns `true` for everything while `unlockedOf` may return an empty set. Do not use `unlockedOf(...).contains(...)`
 as a substitute for `isUnlocked`.
 
@@ -94,18 +91,11 @@ as a substitute for `isUnlocked`.
 for your own "you got this" flows. It is a no-op unless discovery is enabled *and* the config's obtain trigger
 is on.
 
-The obtain index is built from each recipe's result and its **exact-item** ingredients. Tag ingredients are
-excluded — a tag is far too broad to drive an auto-unlock. For addon types the index uses
-`ViewableRecipe.result()` and `ViewableRecipe.inputs()`, and it is rebuilt whenever a `RecipeType` is registered
-or unregistered.
+The default index includes results and exact ingredients. Recipes can set explicit `discover-on-tags` triggers, and upstream rules may supply different conditions. Addons provide `ViewableRecipe.result()` and `ViewableRecipe.inputs()`.
 
 ### Threading
 
-The stored state is concurrent-map work, so these methods may be called from an async callback and will still
-apply and return normally. The **event** is what constrains you: Bukkit rejects synchronous event dispatch from
-an async thread, so when a change is made off a server thread the finished event is handed to the global region
-instead of being fired inline. Nothing breaks either way, but a listener will see the event slightly later than
-the state change.
+Use the player’s owning region for player and inventory access. The initial read runs asynchronously in batches. Early queries may only see pending edits. With discovery enabled, open lists refresh when loading completes. Admin commands wait for the target to load.
 
 ## FarmersDelightRecipeDiscoveryEvent
 
@@ -132,10 +122,7 @@ the obtain trigger, or from the admin command — so an addon can react to disco
   upstream, before the unlock is requested.
 - **Exactly one event per transition.** Redundant unlocks and redundant locks fire nothing. Unlocking or locking
   a whole type at once fires one event per recipe that actually moved.
-- **Threading.** Dispatched on whichever thread performed the change, with none of the discovery manager's locks
-  held: the region thread owning the player for the obtain trigger, the command thread for the admin command,
-  the calling thread for the API. Treat it as region-local — act on the named player, not on unrelated world
-  state.
+- **Threading.** Changes confirmed asynchronously are scheduled through the server. Schedule player and inventory access on the player’s owning region after checking that they are still online.
 - **The player may be offline.** The event carries a `UUID`, not a `Player`, because the command path can change
   stored state for a player who is not on the server. Always null-check `Bukkit.getPlayer(uuid)`.
 

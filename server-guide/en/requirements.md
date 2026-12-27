@@ -40,10 +40,9 @@ itself), which means:
 
 Install a CraftEngine build compatible with your server. FarmersDelight compiles against the official Maven **CraftEngine 26.9.1** API.
 
-- The current build's CraftEngine symbols were checked against **26.8.2, 26.9 and 26.9.1**. This confirms referenced classes and methods are present; it does not prove every feature works in game.
-- Earlier builds also had startup checks on these versions. The latest CE experience/item-source changes and performance changes have not been verified on a live server. Test the configured providers, item data and cross-region interactions before upgrading a production server.
-- CraftEngine 26.9.2 is used as a source reference; it is not a live-server compatibility result. Older versions were not checked.
-- Shipped configs include Minecraft 26.3+ world-generation definitions, but current behaviour on a real 26.3 server remains unverified.
+- The development build passed symbol checks for **26.8.2, 26.9, 26.9.1, 26.10, 26.11 and 26.12**. Isolated Paper 26.4 and 26.4.1 servers started with CE 26.12. Test your addons, data packs and cross-region interactions before upgrading.
+- Loading the official addons and template together can exhaust CE's default 2,000 server-side block states. The test used `block.serverside-blocks: 8000` and excluded the `default_assets` example pack. Check your own usage and the upper limit reported by CE when using FAWE. Restart the server after changing the capacity.
+- If CE reports a full sugar cane appearance group or an egg carton model conflict with the example palm slab, check the example pack and client appearance assignments. Increasing server-side capacity cannot resolve those conflicts. Back up existing worlds and mapping caches.
 
 ## Optional integrations (soft dependencies)
 

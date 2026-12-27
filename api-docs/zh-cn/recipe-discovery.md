@@ -6,7 +6,7 @@ icon: book-open-lines
 
 # 配方发现
 
-配方发现是配方书的逐玩家锁定 / 解锁状态。开启后配方初始是锁定的，玩家通过获得原料或成品、管理员命令、或本 API 来 逐步解锁。它**默认关闭**；关闭状态下所有配方都读作已解锁，这里的每个调用都是无害的空操作。
+配方发现是配方书的逐玩家锁定 / 解锁状态。开启后配方初始是锁定的，玩家通过获得原料或成品、管理员命令、或本 API 来逐步解锁。此功能**默认关闭**。关闭时所有配方可见，自动发现暂停，显式 API 和管理命令仍能读写解锁记录。
 
 锁定**只影响显示**。被锁定的配方在工作站上照样能做出来，只是书里不给看。
 
@@ -15,11 +15,11 @@ icon: book-open-lines
 解锁状态按玩家存成一组字符串，每一条是类型 id 和配方 id 用一个空格拼起来的：
 
 ```
-farmersdelight:cooking_pot farmersdelight:beef_stew
+farmersdelight:cooking_pot beef_stew
 brewinandchewin:keg strong_ale
 ```
 
-文件是 `plugins/FarmersDelight/recipe-discovery.yml`，以玩家 UUID 为键，值是这些字符串的列表。
+进度保存在 `plugins/FarmersDelight/recipe-discovery.db`。首次成功初始化时一次性导入旧 `recipe-discovery.yml`。调用 API 时填写真实配方 ID，例如 `beef_stew`。成品物品 ID 是 `farmersdelight:beef_stew`，两者用途不同。
 
 由此产生三条附属作者必须内化的后果：
 
@@ -55,7 +55,7 @@ public void recipeDiscovery(Player player) {
     if (FarmersDelightRecipeDiscovery.isEnabled()) {
         FarmersDelightRecipeDiscovery.unlock(player, "fdaddon:example", "example");
         boolean known = FarmersDelightRecipeDiscovery.isUnlocked(player,
-                FarmersDelightRecipeDiscovery.TYPE_COOKING_POT, "farmersdelight:beef_stew");
+                FarmersDelightRecipeDiscovery.TYPE_COOKING_POT, "beef_stew");
         getLogger().fine("beef_stew unlocked=" + known);
     }
 }
@@ -67,21 +67,21 @@ public void recipeDiscovery(Player player) {
 
 `isUnlocked(player, typeId, recipeId)` —— 发现关闭时返回 `true`，`player` 为 `null` 时也返回 `true`。它回答的是 「这个玩家能不能看到它」，不是「存储里有没有这条记录」。
 
-`unlock(...)` —— 只有在这条配方是**新**解锁时才返回 `true`。重复解锁返回 `false`，不改状态、不发事件。
+`unlock(...)` —— 仅当已确认新解锁时返回 `true`。首次读取完成前，操作先登记并返回 `false`。同一配方的多次请求合并为最终状态，核对数据库后仅为真实变化发事件。
 
 `lock(...)` —— 重新锁定。这里返回 `void`；重复锁定同样是空操作。
 
-`unlockAll(player)` —— 解锁所有已注册类型的全部已知配方（含 FarmersDelight 自己的），返回新解锁的条数。
+`unlockAll(player)` —— 解锁所有已注册类型的全部已知配方（含 FarmersDelight 自己的），返回已经确认新解锁的条数，未完成首次读取时可能为零。
 
-`unlockedOf(player, typeId)` —— 该类型下这个玩家存储中已解锁的配方 id。注意：它直接读存储，**不**看 `isEnabled()`。发现关闭时，`isUnlocked` 对一切返回 `true`，而 `unlockedOf` 可能返回空集合。不要拿 `unlockedOf(...).contains(...)` 当作 `isUnlocked` 的替代品。
+`unlockedOf(player, typeId)` —— 该类型下这个玩家存储中已解锁的配方 id。注意：它读取当前内存快照，首次加载中可能不完整。它不检查 `isEnabled()`。发现关闭时，`isUnlocked` 对一切返回 `true`，而 `unlockedOf` 可能返回空集合。不要拿 `unlockedOf(...).contains(...)` 当作 `isUnlocked` 的替代品。
 
 `triggerObtain(player, itemId)` —— 把该物品 id 当作刚刚被获得，解锁所有以它为键的配方。用于你自己的「你获得了 XX」流程。只有在发现已开启**且**配置里的获得触发也开着时才生效，否则是空操作。
 
-获得索引由每条配方的成品和它的**精确物品**原料构建。标签原料被排除 —— 一个标签太宽泛，不适合驱动自动解锁。 对附属类型，索引取 `ViewableRecipe.result()` 和 `ViewableRecipe.inputs()`；每当有 `RecipeType` 注册或反注册，索引 都会重建。
+默认索引包括成品和精确原料。`discover-on-tags` 可以显式配置触发标签，上游规则也可能指定不同条件。附属类型提供 `ViewableRecipe.result()` 和 `ViewableRecipe.inputs()`。
 
 ### 线程
 
-状态本身是并发 map 上的操作，因此这些方法可以从异步回调里调用，照样会生效并正常返回。真正有约束的是**事件**： Bukkit 不允许从异步线程同步派发事件，所以当状态变更发生在非服务器线程上时，构造好的事件会被交给全局区域执行，而不是 就地触发。两种路径都不会出问题，只是监听器看到事件的时刻会略晚于状态变更。
+玩家和背包操作应在玩家所属区域执行。首次读取由异步任务分批完成，加载中查询可能只包含刚登记的变化。启用配方发现时，配方列表等读取完成再刷新。管理员命令会等目标玩家加载成功。
 
 ## FarmersDelightRecipeDiscoveryEvent
 
@@ -104,7 +104,7 @@ public class FarmersDelightRecipeDiscoveryEvent extends Event {
 
 * **不可取消。** 它继承 `Event`，没有实现 `Cancellable`；既没有 `setCancelled` 可调，也没有任何调用点会理会它。 监听器运行时状态早已提交。要否决，应该在请求解锁之前的上游做。
 * **每次状态跃迁恰好一个事件。** 重复解锁和重复锁定都不触发。一次性解锁 / 锁定整个类型时，真正发生变化的每条配方 各触发一次。
-* **线程。** 在执行这次变更的那个线程上派发，且不持有发现管理器的任何锁：获得触发是持有该玩家的区域线程，管理员 命令是命令线程，API 则是调用方线程。请把它当作区域内本地事件来处理 —— 只操作事件里指名的那个玩家，别去动无关的 世界状态。
+* **线程。** 异步确认的变化会转交服务器调度器。处理事件时先确认玩家仍在线，再调度到其所属区域访问玩家或背包。
 * **玩家可能不在线。** 事件携带的是 `UUID` 而不是 `Player`，因为命令路径可以改一个不在服上的玩家的存储状态。请始终 对 `Bukkit.getPlayer(uuid)` 判空。
 
 所有访问器返回的都是不可变值（`UUID`、`String`、枚举），监听器没有任何可以顺藤摸瓜改掉的可变状态。
