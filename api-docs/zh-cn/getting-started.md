@@ -31,10 +31,10 @@ FarmersDelight 是基于 CraftEngine 的 Paper / Folia 插件。本页以 FDAddo
 每个仓库独立维护 `gradle/version.properties`。其中 `version` 填附属自己的语义化版本。`paper-plugin.yml` 中保留 `version: '${version}'`。构建脚本统一写入版本、构建号、发布渠道和提交短码。本地可传 `-PbuildNumber=142` 指定构建号。未提供编号且无 CI 编号时显示 `local`，提交号不可用时显示 `unknown`。
 
 1. **工作区开发**。将 FD 源码放在 `../FarmersDelight`，或传入 `-PfarmersDelightSource=../path/to/FarmersDelight`，然后在模板目录运行 `./gradlew build`。组合构建优先读取所选 FD 源码的 `gradle/version.properties`。验证当前 API 时选择 `1.1.0-beta.2` 源码。
-2. **独立模板**。没有本体源码时，模板获取 `farmersDelightRevision` 锁定的公开提交，核对完整 SHA，再将其加入组合构建。当前提交前缀为 `fb4301db`，属于已包含交付回执的早期 `1.0.4` 开发版。旧源码没有版本文件时，`farmersDelightApiVersion` 提供坐标中的版本号。调整源码锁定时要同时核对这两项。`./gradlew addonCheck` 也会使用所选源码中的 `tools/addon_testkit.py`。
+2. **独立模板**。没有本体源码时，模板获取 `farmersDelightRevision` 锁定的公开提交，核对完整 SHA，再将其加入组合构建。当前锁定的 `72ed1aab` 对应 `1.1.0-beta.2` 开发版，包含所需的全部三项能力。旧源码没有版本文件时，`farmersDelightApiVersion` 提供坐标中的版本号。调整源码锁定时要同时核对这两项。`./gradlew addonCheck` 也会使用所选源码中的 `tools/addon_testkit.py`。
 3. **离线或无 Git**。可解压 FD 源码后用 `-PfarmersDelightSource` 指定目录。使用 `--offline` 前需缓存 Gradle 发行包、插件及依赖。首次从远端获取源码需要 Git 与网络。
 
-模板在 `onLoad` 和 `onEnable` 两处探测 [API 修订号与能力](farmersdelight-api.md)，要求修订号至少为 4，同时具有 `compat-ce`、`item-delivery-receipts` 和 `owned-addon-registrations` 三项能力。独立构建用来编译的 `fb4301db` 缺少 `owned-addon-registrations`，将该版本 FD 装到服务器上会导致当前模板自行停用。运行测试时请安装具备全部三项能力的 FD 构建。
+模板在 `onLoad` 和 `onEnable` 两处探测 [API 修订号与能力](farmersdelight-api.md)，要求修订号至少为 4，同时具有 `compat-ce`、`item-delivery-receipts` 和 `owned-addon-registrations` 三项能力。独立构建会检查锁定的 API 是否满足同样的要求。运行时缺少任一能力，模板会自行停用。
 
 ### 其他硬依赖 FD 的附属
 
