@@ -6,7 +6,8 @@ Package: `com.huidu.farmersdelight.api.advancement`
 
 | Type | Kind | `@ApiStatus` |
 | --- | --- | --- |
-| `FarmersDelightAdvancements` | static facade, `final`, private constructor | `@NonExtendable` |
+| `FarmersDelightAdvancements` | static facade, `final`, private constructor | none |
+| `AdvancementAvailability` | availability enum | none |
 | `AdvancementTree` | fluent builder, `final`, package-private constructor | none |
 
 Stable, addon-facing access to FarmersDelight's UltimateAdvancementAPI (UAA) integration. Two distinct
@@ -25,28 +26,37 @@ UAA-bound build later, and rebuilds it across `/fd reload`.
 
 ## Availability
 
-A CE pack declares advancement trees with the `farmersdelight_advancements` root key in any YAML under `configuration/`; CraftEngine reads them while loading packs and hands them to FD. The key has to carry the `farmersdelight_` prefix: CraftEngine claims `advancements` / `advancement` itself (its parser is an empty stub), so nothing would read a section under those names. The namespace is the pack's `namespace` from its `pack.yml`; to attach trees for several namespaces to one pack, write `farmersdelight_advancements#<namespace>:`. When no node declares `x` / `y`, FD lays out the tree from its `parent` relationships using the patched UAA's vanilla layout algorithm. If coordinates are present, the manual layout is preserved. Java `AdvancementTree` callers retain their supplied coordinates. Each advancement may also carry `experience: <amount>` to declare the experience given on
-completion (optional; nothing is given by default).
-
 ```java
+public static AdvancementAvailability availability();
 public static boolean isAvailable();
 ```
 
-True when the UltimateAdvancementAPI plugin is installed **and enabled**, and FarmersDelight's
-advancement system is enabled. Every other method on the facade is a null-safe no-op when this is false
-(queries return `false`, void methods do nothing), so guarding is about logging a clear message rather
-than about avoiding a crash.
-
-Both real addons open with the same shape:
+`isAvailable()` is equivalent to `availability() == AdvancementAvailability.AVAILABLE`. FD must be running
+with `advancements.enabled` turned on and UAAPI enabled. Other results are `PLUGIN_UNAVAILABLE`,
+`DISABLED_BY_CONFIG` and `API_NOT_INSTALLED`. Missing automatic layout still allows registration.
+The enum retains `API_PATCH_MISSING` for older addons. When unavailable, `has` and `register()` return
+`false` and grant, revoke and display calls do nothing. Use `logName()` to report the reason.
 
 ```java
-if (!FarmersDelightAdvancements.isAvailable()) {
-    log.info("Advancements disabled (UltimateAdvancementAPI not loaded).");
+var state = FarmersDelightAdvancements.availability();
+if (state != AdvancementAvailability.AVAILABLE) {
+    log.info("Advancements unavailable (" + state.logName() + ")");
     return false;
 }
 ```
 
-That is a normal soft-dependency no-op, not an error.
+### CE packs and layout
+
+Declare a tree under the `farmersdelight_advancements` root key in a YAML file under `configuration/`.
+Keep the `farmersdelight_` prefix. The namespace defaults to the pack's `namespace` in `pack.yml`.
+Use `farmersdelight_advancements#<namespace>:` to define trees for multiple namespaces in one pack.
+Each node can specify `experience: <amount>`. The default is zero.
+
+Built-in tabs, CE packs and Java `AdvancementTree` definitions all use the layout supported by the installed UAAPI build.
+
+* Automatic layout positions the entire tree using the parent relationships left after filtering, even if you supplied `x` and `y`.
+* Without automatic layout, FD uses the declared coordinates. Missing CE coordinates default to `0`. Give each node a distinct position to prevent overlaps.
+* For CE and Java addons, FD replaces negative values, `NaN` and either infinity with `0` independently on each axis. A valid value on the other axis is preserved.
 
 ## FarmersDelight's own tab
 
@@ -58,16 +68,15 @@ public static boolean has(Player player, String advancementId);
 public static void    showFarmersDelightTab(Player player);
 ```
 
-`advancementId` is the bare id, without a namespace or tab prefix. The built-in tab is all 23 nodes below —
-this is the complete list, in the order `AdvancementManager` declares them:
+`advancementId` is the bare id, without a namespace or tab prefix. The built-in tab declares 21 nodes.
+The visible set depends on configuration and loaded content.
 
-`root`, `craft_knife`, `place_campfire`, `get_fd_seed`, `get_ham`, `harvest_straw`,
-`place_organic_compost`, `use_cutting_board`, `obtain_netherite_knife`, `use_skillet`, `place_skillet`,
-`place_cooking_pot`, `place_feast`, `master_chef`, `eat_nourishing_food`,
-`hit_raider_with_rotten_tomato`, `get_mushroom_colony`, `plant_rice`, `plant_all_crops`,
-`get_organic_compost`, `get_rich_soil`, `hoe_rich_soil`, `harvest_ropelogged_tomato`.
+* The root node is `root`.
+* Cooking includes `place_campfire`, `use_skillet`, `place_skillet`, `place_cooking_pot`, `eat_nourishing_food`, `place_feast` and `master_chef`.
+* Farming includes `get_fd_seed`, `get_mushroom_colony`, `plant_rice`, `plant_all_crops`, `harvest_ropelogged_tomato` and `hit_raider_with_rotten_tomato`.
+* The knife and harvesting branch includes `craft_knife`, `get_ham`, `harvest_straw`, `use_cutting_board`, `obtain_netherite_knife`, `place_organic_compost` and `get_rich_soil`.
 
-**Two** of them are multi-task advancements, not one:
+Two advancements have multiple tasks.
 
 - `master_chef` — its criteria are the 27 FarmersDelight dish item names (`mixed_salad`, `cooked_rice`,
   `beef_stew`, … `gleaming_salad`), each granted by eating that dish.
@@ -95,8 +104,10 @@ public static AdvancementTree tree(String tabId);
 public static void            unregister(String tabId);
 ```
 
-`tree(tabId)` begins a new tree. Re-registering the same `tabId` replaces the previous one. `unregister`
-removes the definitions and disposes the built UAA tab — call it from `onDisable`.
+`tree(tabId)` creates a builder. Choose a unique `tabId` for your addon. FD reserves `farmersdelight`.
+The project fork supports replacing a tab managed by FD. Without automatic layout support, registering
+an already loaded tab again returns `false` and leaves the existing tab in place. Call `unregister(tabId)`
+from `onDisable` to remove your definitions and tab.
 
 ### The builder
 
@@ -117,8 +128,8 @@ public AdvancementTree experience(String advancementId, int experience);
 public boolean register();
 ```
 
-* **Exactly one root.** `root` is placed at grid position 0,0 with frame `task`; `background` is a
-  texture path, and `null` means a default.
+* Declare one `root`. Its default coordinates are `(0, 0)` and its frame is `task`. Automatic layout
+  also moves the root. Pass a texture path for `background` or `null` for the default.
 * `frame` is one of `"task"`, `"goal"`, `"challenge"`.
 * `x` / `y` are `float` grid coordinates — passing int literals is fine, they widen.
 * `multiTask` completes when every named criterion has been granted.
@@ -147,7 +158,7 @@ file or the keys render as-is.
 
 ### Chat announcement
 
-The announcement follows the vanilla format: the client localizes `chat.type.advancement.task` / `.goal` /
+The project fork uses the vanilla announcement format. The client localizes `chat.type.advancement.task` / `.goal` /
 `.challenge`, and the title is wrapped in brackets painted with the frame colour (`task` and `goal` green,
 `challenge` dark purple). The hover box shows title, newline, description — the title appears once — and the
 component-based displays' hover text carries the frame colour too.
@@ -158,7 +169,9 @@ screen renders the same name, so both show that colour.
 
 ### Component titles
 
-When the title is a translation key, pass it as a component: this repository's UAAPI accepts
+Pass strings to `AdvancementTree`. FD checks for UAAPI's component display constructor. If it is missing,
+FD reads English titles and descriptions from the resource pack's `en_us.json`, keeping the original key
+when a translation is missing. The installed UAAPI build generates announcements. The project fork accepts
 `new AdvancementDisplay(icon, BaseComponent title, BaseComponent description, frame, showToast, announceChat, x, y)`.
 In component mode the advancement screen, the toast and the chat announcement are all rendered by the client in its
 own language, and a style carried by the component is kept (the announcement's brackets still take the frame
@@ -194,7 +207,6 @@ AdvancementTree tree = FarmersDelightAdvancements.tree(TAB_ID)
         // Optional: the experience given on completion, the original mod's rewards.experience.
         // It can be declared anywhere in the chain; it applies when register() runs, and the id must be declared
         // in this tree.
-        .experience(COOK_FIERY_FONDUE, 50)
         .experience(CRAFTING_PROBLEM, 100);
 
 boolean ok = tree.register();
@@ -215,10 +227,6 @@ private static ItemStack icon(String ceId, Material fallback) {
     return stack != null && !stack.getType().isAir() ? stack : new ItemStack(fallback);
 }
 ```
-
-A caveat worth knowing before you use negative coordinates: a negative `y` (used to place a node above its
-parent, matching vanilla layout) requires a UAA build that permits it — stock UltimateAdvancementAPI
-rejects `y < 0` in `AdvancementDisplay`.
 
 ## Content requirements
 
@@ -246,7 +254,8 @@ How the two declarations behave:
 * An id belongs in the list only when its absence genuinely makes the advancement impossible; over-declaring hides
   content that still works.
 * Calling `requires` again for the same advancement **replaces** the previous list.
-* The tab root is always kept and ignores any requirement.
+* FD always keeps the root. A nonempty `requires` list on the root disables its automatic grant.
+  Your addon can award it explicitly when the player meets its requirements.
 * If every criterion of an advancement would be dropped, the full list is kept instead — an advancement
   with no criteria at all cannot be registered — and a warning is logged.
 * A stray `null` or blank in the varargs is filtered out and cannot break registration.
@@ -279,9 +288,9 @@ public static boolean has(String tabId, Player player, String advancementId);
 public static void    showTab(String tabId, Player player);
 ```
 
-Same semantics as the FarmersDelight-tab methods: awarding a non-root advancement auto-grants the root
-first, awarding a multi-task id grants all of its tasks, and unknown ids are ignored. `revoke` on a
-multi-task id symmetrically revokes all of its tasks, and does not touch the root.
+Awarding another node grants the root first if the root has no declared content requirements.
+Awarding a multi-task id grants all of its tasks. Unknown ids are ignored. Calling `revoke` on
+a multi-task id revokes all of its tasks and leaves the root unchanged.
 
 All five resolve the built tab and no-op when it is not currently loaded — which includes the window
 after `register()` returned `true` but before the advancement system became ready, and the window while
@@ -310,8 +319,9 @@ Definitions you register persist. The actual UAA tabs are built only while the a
 ready — after CraftEngine items load and UAA is enabled — and are disposed and rebuilt when it goes down
 and comes back.
 
-On a rebuild, FarmersDelight re-shows every rebuilt tab to players already online (re-granting the root
-and re-showing the tab), so the tab does not vanish from their client until they rejoin.
+After a rebuild, FD shows the rebuilt tabs to online players whose progress data has loaded.
+Other players receive the tabs when loading completes. Only roots without content requirements
+are automatically granted during this sync.
 
 Practically, for an addon:
 
@@ -321,13 +331,12 @@ Practically, for an addon:
 
 ## Threading
 
-Every award, revoke and check ultimately calls into UltimateAdvancementAPI, and the facade adds no
-scheduling of its own — your call runs on whatever thread you make it on.
+Award, revoke and check operations run on the calling thread. On Folia, `showFarmersDelightTab`
+and `showTab` schedule display work on the target player's region.
 
-There is no documented threading contract for the calls underneath. Assume the standard rule for player-facing
-Bukkit state — call from the main thread on Paper, and from the player's region thread on Folia. The facade
-does catch and swallow exceptions from the underlying grant calls (best-effort), so a threading violation may
-surface as a silently missing advancement rather than as a stack trace.
+Access player state on Paper's main thread or on the target player's region thread on Folia.
+Wait until the player's progress data has loaded before awarding advancements. A failed grant
+can return without throwing an exception to your addon.
 
 ## Related pages
 

@@ -65,7 +65,7 @@ own `onEnable`. Gate on `isAvailable()` before calling any of them.
 
 ## Versioning the surface
 
-The plugin version follows SemVer. The development build is **`1.1.0-beta.1`**. The major number covers breaking changes, the minor number covers compatible features and public API additions, and the patch number covers compatible fixes. A prerelease uses `-alpha.N`, `-beta.N` or `-rc.N`. Build number and commit are separate metadata. Admins can inspect them with [`/fd version`](../../server-guide/en/commands.md).
+The plugin version follows SemVer. The development build is **`1.1.0-beta.2`**. The major number covers breaking changes, the minor number covers compatible features and public API additions, and the patch number covers compatible fixes. A prerelease uses `-alpha.N`, `-beta.N` or `-rc.N`. Build number and commit are separate metadata. Admins can inspect them with [`/fd version`](../../server-guide/en/commands.md).
 
 ### `int apiVersion()`
 
@@ -76,7 +76,8 @@ The current FD API revision is **4**. A revision is a broad compatibility check.
 | `1.0.0` and `1.0.1` | 2 | Published versions |
 | `1.0.2` and `1.0.3` | 4 | Published versions. `1.0.2` introduced `AsyncRecipeEditor` |
 | `1.0.4` | 4 | Earlier unreleased development line. Its feature set varies by commit |
-| `1.1.0-beta.1` | 4 | Current prerelease. Check features for HUD metadata, particles, delivery receipts and region scheduling |
+| `1.1.0-beta.1` | 4 | Earlier prerelease development build |
+| `1.1.0-beta.2` | 4 | Current prerelease. Check features for HUD metadata, particles, delivery receipts and region scheduling |
 
 Revision 3 introduced `DisplayGroup` and `HeatSources` during development. Revision 1 introduced `apiVersion()`. Neither gap implies a missing published plugin version. For older builds without `apiVersion()`, handle `NoSuchMethodError` as revision 0.
 
@@ -157,6 +158,8 @@ The complete set answered by the current build:
 
 Call `FarmersDelightAddons.register` from `onEnable` after checking the APIs your addon requires. The report uses the plugin instance for identity and its metadata for the name and version. Re-registering the same instance replaces the declaration. `description(owner)` reads it and `unregister(owner)` withdraws it. FD also removes it on disable. Without a declaration compatibility remains unknown. Registration does not enforce dependencies or grant access.
 
+Declare the requirements your addon actually checks. The [admin version report](../../server-guide/en/commands.md) checks the minimum revision first, then the required features. It shows at most one missing feature ID and omits that ID from the copied report. `/fd stats doctor` uses the same counts for enabled, registered addons.
+
 ```java
 import com.huidu.farmersdelight.api.FarmersDelightApi;
 import com.huidu.farmersdelight.api.addon.FarmersDelightAddons;
@@ -166,8 +169,15 @@ import org.bukkit.plugin.java.JavaPlugin;
 public final class ExampleAddon extends JavaPlugin {
     @Override
     public void onEnable() {
-        if (FarmersDelightApi.get().hasFeature("addon-descriptions")) {
-            FarmersDelightAddons.register(this, 4, Set.of("compat-ce", "item-delivery-receipts"));
+        var api = FarmersDelightApi.get();
+        int minimumRevision = 4;
+        var required = Set.of("compat-ce", "item-delivery-receipts", "owned-addon-registrations");
+        if (!api.isAvailable() || api.apiVersion() < minimumRevision || !required.stream().allMatch(api::hasFeature)) {
+            getServer().getPluginManager().disablePlugin(this);
+            return;
+        }
+        if (api.hasFeature("addon-descriptions")) {
+            FarmersDelightAddons.register(this, minimumRevision, required);
         }
     }
 }
@@ -177,16 +187,16 @@ public final class ExampleAddon extends JavaPlugin {
 
 ### Current addon requirements
 
-These are development versions. The five FD-dependent addons target the `1.1.0-beta.1` API artifact. Their shared minimum runtime check is **API revision 4 or higher**, `compat-ce` and `item-delivery-receipts`. Check all three before using the corresponding methods.
+The five addons that require FD target the `1.1.0-beta.2` API artifact. At runtime they and FDAddonTemplate require **API revision 4 or higher** and all three features `compat-ce`, `item-delivery-receipts` and `owned-addon-registrations`. The table lists any extra requirements for these development versions.
 
 | Addon | Version | Runtime FD requirement |
 | --- | --- | --- |
-| BrewinAndChewin | `1.1.0-beta.1` | Shared minimum |
-| CrabbersDelight | `1.0.3-beta.1` | Shared minimum plus `owned-addon-registrations` |
-| FruitsDelight | `0.1.0-alpha.1` | Shared minimum |
-| BarbequesDelight | `1.0.3-beta.1` | Shared minimum plus `region-task-settlement` and `owned-addon-registrations` |
-| EndsDelight | `1.0.5-beta.1` | Shared minimum plus `region-task-settlement` and `owned-addon-registrations` |
-| VillagersDelight | `0.2.0-beta.1` | Optional FD dependency. CraftEngine is required |
+| BrewinAndChewin | `1.1.0-beta.2` | Shared minimum |
+| CrabbersDelight | `1.0.3-beta.2` | Shared minimum |
+| FruitsDelight | `0.1.0-beta.2` | Shared minimum |
+| BarbequesDelight | `1.0.3-beta.2` | Shared minimum plus `region-task-settlement` |
+| EndsDelight | `1.0.5-beta.2` | Shared minimum plus `region-task-settlement` |
+| VillagersDelight | `0.2.0-beta.2` | Requires CraftEngine. FD is optional. When available, the declaration uses revision 0 with no required features |
 | FDAddonTemplate | `1.2.0` | Shared minimum. See [source pin and local builds](getting-started.md) |
 
 A successful feature probe confirms the required FD API surface. Operators still need compatible CraftEngine, server and Java builds. An addon can expose zero or several stats providers. Use `/fd stats addon` to inspect their IDs.

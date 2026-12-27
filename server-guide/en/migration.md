@@ -32,6 +32,10 @@ id as a stable save key:
 
 Stop the server completely. Back up `plugins/FarmersDelight/recipe-discovery.db` with its `-wal` and `-shm` sidecars if present. Legacy `recipe-discovery.yml` is imported only on the first successful initialization. Later edits to it do not restore progress. Back up player data for favorites and recent recipes. After restarting, check `/fd stats doctor` and `/fd recipe discovery status playerName`.
 
+### Restore access to search and favorites
+
+If your previous config had no [recipe module switches](first-config.md#recipe-search-and-favorites), both modules start disabled. Set `recipe-search.enabled` to `true` for keyword and held-item searches. Set `recipe-favorites.enabled` to `true` for favorites and recent recipes. Save and run `/fd reload config`. Disabling favorites preserves existing lists and pauses history recording.
+
 ## Config auto-migrates renamed keys
 
 On every startup FarmersDelight reconciles your `config.yml` against the one the running build ships, **without

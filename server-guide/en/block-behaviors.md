@@ -262,6 +262,10 @@ block:
           container-slots: 3
 ```
 
+All four slot groups together can have up to 54 slots. Saved layouts migrate by slot role. If the new layout lacks room, the old layout stays in use. Legacy saves without layout metadata rely on the original configuration. Empty and back up these pots before changing the layout. Oversized layouts, unreadable items or an unreadable serving container lock the pot and preserve its original data. Cutting boards also lock on unreadable items. Back up the world, restore a compatible item environment or migrate the save, then reload the chunk.
+
+If another plugin directly replaces a locked station, FD tries to archive its original data when the removal callback runs. Look in `plugins/FarmersDelight/station-drop-recovery/` for `.pot.nbt` files for cooking pots and `.board.nbt` files for cutting boards. Run `/fd stats doctor` to count pending files. Check the world, coordinates and actual drops before restoring anything to avoid duplicate items.
+
 Use the same group id in the recipe file:
 
 ```yaml

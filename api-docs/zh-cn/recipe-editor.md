@@ -192,7 +192,7 @@ FarmersDelightApi.get().openRecipeEditor(player, "fdaddon:example", "example_ste
 
 如果你像模板那样在内存里跨多次打开缓存草稿，就该持有一个稳定的编辑器实例 —— `RecipeType.editor()` 每次打开都会 查询一遍，每次返回新实例会把上一个实例持有的东西全丢掉。
 
-当某个工作站的配方较多时，`/fd recipe edit` 的编辑列表支持搜索：列表的筛选槽会变成搜索按钮（左键在聊天框输入配方 id 或成品名的子串，潜行点击清除）。搜索只过滤这个编辑列表，正常的浏览列表仍保留「仅可制作」筛选。
+在 `config.yml` 开启 `recipe-search.enabled`（默认关闭）后，`/fd recipe edit <类型>` 的厨锅和砧板编辑列表才会显示搜索按钮。左键点击后在聊天框输入配方 ID 或成品名的一部分，潜行点击清除搜索。[搜索开关](../../server-guide/zh-cn/first-config.md#配方搜索与收藏)不影响编辑器本身和普通浏览列表的「仅可制作」筛选。
 
 ## 异步文件保存契约
 

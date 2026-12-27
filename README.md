@@ -17,7 +17,7 @@ FarmersDelight is a Paper/Folia plugin port of **Farmer's Delight**, powered by 
 
 - Paper or Folia 1.21.5 or newer
 - Java 21 for MC 1.21.x; Java 25 for MC 26.x
-- A server-compatible CraftEngine build; linkage checked for 26.8.2, 26.9 and 26.9.1. See [Requirements](server-guide/en/requirements.md)
+- CraftEngine 26.8.2 or newer, compatible with your server. See [Requirements](server-guide/en/requirements.md)
 
 See [Installation](server-guide/en/install.md) for the install steps.
 

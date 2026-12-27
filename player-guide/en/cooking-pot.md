@@ -40,7 +40,7 @@ water bucket leaves a `minecraft:bucket` in the crafting grid when the pot is ma
 - Any block a server admin has added to the `farmersdelight:heat_sources` tag or the
   heat-source list in `config.yml`
 
-A **hopper** counts as a "conductor": if a hopper sits directly under the pot, the
+By default a **hopper** only conducts heat. If a hopper sits directly under the pot, the
 heat source one block further down (below the hopper) still heats the pot. This lets
 you extract finished meals below while heating from further down. Feed ingredients from above and containers such as bowls from the sides.
 
@@ -82,12 +82,21 @@ Default cook time is 200 ticks (10 seconds); individual recipes set their own ti
 
 ## Find, save and fill recipes
 
-- Hold beef and run `/fd recipe hand pot` to find its uses. Use `board` for cutting board recipes. Try `/fd recipe search pot beef_stew` or search by result name or ingredient tag.
-- Right-click the filter and type a query in chat. Type `cancel` to return unchanged. Shift + right-click clears search and saved or recent filters.
-- Left-click the filter to show recipes with enough ingredients. Shift + left-click in a pot list to toggle recipes one unit short. Only backpack storage and pot inputs count. Check heat and serving containers separately.
-- Right-click a recipe to save or remove it. Left-click to view details. Open `/fd recipe favorites [pot|board]` or `/fd recipe recent [pot|board]`. Each station retains up to 64 favorites and 12 recently viewed recipes. Locked entries stay hidden in these lists.
+Use `/fd recipe` to browse and left-click a recipe to see its details. Servers can enable [search and favorites](../../server-guide/en/first-config.md#recipe-search-and-favorites) separately. Both are off by default. Ingredient filters and filling work either way.
+
+### Optional recipe tools
+
+- **Search** lets you right-click the filter and type a query in chat. Type `cancel` to return unchanged.
+- Hold beef and run `/fd recipe hand pot` to find its uses. Use `board` for cutting board recipes. Try `/fd recipe search pot beef_stew` or search by result name, ingredient name or tag. Tag name searches include the first four preview items. Use a held item to check all of its uses.
+- **Favorites** lets you right-click a recipe to save or remove it. Open `/fd recipe favorites [pot|board]` or `/fd recipe recent [pot|board]`. Each station retains up to 64 favorites and 12 recently viewed recipes. Locked entries stay hidden in these lists. If all saved entries are hidden after a recipe set changed, use `/fd recipe favorites clear pot` or `/fd recipe favorites clear board` and confirm within 30 seconds. If the list changes, request confirmation again. The command only clears that station's favorites and leaves recent entries alone.
+- Shift + right-click the filter to leave the search, favorites or recent view. Your lists stay intact.
+
+### Ingredient filters and filling
+
+- Left-click the filter to show recipes with enough ingredients. Shift + left-click in a pot list to toggle recipes one unit short. Filters check supplies. Opening the list from a pot also checks first-batch slots and space for returns. The pot checks which dish will cook when you click fill. Check heat and serving containers separately.
 - Open a recipe from the pot. Left- or right-click the down arrow for one batch. **Shift + left-click** adds as many whole batches as possible. If you cannot make one batch, these clicks show what is missing and move nothing.
 - **Shift + right-click** adds the ingredients you have for one batch, even when some are missing. Hover to check what you still need. An incomplete batch leaves your bowls alone. If you have nothing to add, the pot stays as it is.
+- If the ingredients would cook another dish, nothing moves. Bulk filling also checks later servings and may stop at a smaller safe batch count. For example, you can add a lone brown mushroom for mushroom rice. If adding both a red and a brown mushroom would make mushroom stew, the pot cancels the transfer.
 - Before filling, the pot returns entire stacks of unrelated ingredients to your inventory. Matching ingredients stay in the pot. Serving containers and cooked food stay out of the refund. Make room for all returns first or the entire transfer is canceled. Nothing drops on the ground. Chat reports missing serving containers once the ingredients are complete.
 
 ## Getting the meal out

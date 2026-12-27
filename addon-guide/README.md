@@ -295,4 +295,6 @@ Copy a signed note with 1–8 occupied slots of unsigned CAB notes. Normal click
 
 Craft a bottled note with **one signed CAB note and one vanilla glass bottle**, in any arrangement. Unsigned notes and ordinary books do not qualify. Optional gift slots must contain the same item type; crafting seals and consumes each whole gift stack while preserving its metadata. A normal click crafts one bottle. Shift crafts one bottle with gifts, or batches without gifts subject to ingredients and inventory space. Sneak-right-click to open; right-click normally to throw. Opening, dry landing and recovery from water preserve the original note text, author and copy generation. Sealed physical items are recovered once even when persistent note sharing is enabled.
 
+Only plain text notes can be shared repeatedly. Legacy reward IDs are also single use. After an interrupted shutdown, check `bottled-note-claims/` against player inventories and world drops before issuing replacements. Unconfirmed deliveries stay out of the pool.
+
 Upgrade with a full stop/restart. Change the deployed `crabbersdelight:note.material` to `minecraft:writable_book`, preserve other custom settings, and rebuild/send the pack. Verify both hands, stacking, placed read-only content, signing/copying, chunk reload and restart with a player; server tests do not validate client interactions.

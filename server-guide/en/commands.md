@@ -2,7 +2,7 @@
 
 # Commands, permissions and version diagnostics
 
-These commands apply to the FarmersDelight `1.1.0-beta.1` development build. `/fd` is short for `/farmersdelight`. Use `/fd`, `/fd help` or `/fd ?` to see available commands grouped by purpose and filtered by permission. Hover for syntax, examples, aliases and permissions. Clicking a query opens its panel. Actions that change data or need arguments fill the input box for review. The console prints readable text and command paths.
+These commands apply to the FarmersDelight `1.1.0-beta.2` development build. `/fd` is short for `/farmersdelight`. Use `/fd`, `/fd help` or `/fd ?` to see available commands grouped by purpose and filtered by permission. Hover for syntax, examples, aliases and permissions. Clicking a query opens its panel. Actions that change data or need arguments fill the input box for review. The console prints readable text and command paths.
 
 ## Permissions
 
@@ -13,8 +13,9 @@ Every FD command requires `farmersdelight.command`, granted to everyone by defau
 | Help and basic version | `/fd help`, `/fd version` or `/fd ver` | None |
 | Full version and diagnostics | `/fd version [page]` | `farmersdelight.admin` |
 | View recipes | `/fd recipe [type]`, alias `recipes` | `farmersdelight.command.recipe`, players only |
-| Search and held item | `/fd recipe search [station] query`, `/fd recipe hand [station]` | Recipe permission, players only |
-| Saved and recent recipes | `/fd recipe favorites [station]`, `/fd recipe recent [station]` | Recipe permission, players only |
+| Search and held item | `/fd recipe search [station] query`, `/fd recipe hand [station]` | Recipe permission, players only, `recipe-search.enabled` |
+| Saved and recent recipes | `/fd recipe favorites [station]`, `/fd recipe recent [station]` | Recipe permission, players only, `recipe-favorites.enabled` |
+| Clear saved recipes | `/fd recipe favorites clear <station> [confirm]` | Recipe permission, players only, `recipe-favorites.enabled`. Choose `pot` or `board` |
 | Edit recipes | `/fd recipe edit <type> [id] [group]` | Recipe permission and `farmersdelight.admin`, players only, editor enabled |
 | Recipe discovery | `/fd recipe discovery …` | Recipe permission plus either `farmersdelight.command.recipe.discovery` or `farmersdelight.admin` |
 | Buffs | `/fd buff …`, alias `effect` | `farmersdelight.admin`, buff system enabled |
@@ -25,7 +26,7 @@ Every FD command requires `farmersdelight.command`, granted to everyone by defau
 ## Reporting a problem
 
 1. Run `/fd version`. Players see the plugin version and channel. Admins also see the build number, short commit, API revision, Minecraft, server software, Java, installed CraftEngine version and minimum CraftEngine requirement (`26.8.2` for this build).
-2. Hover over a plugin to see **Compatibility**. Missing APIs appear directly in the list. The console prints compatibility next to each plugin. Pages start at 1, for example `/fd ver 2`. The console lists all rows when no page is given.
+2. Hover over a plugin to see **Compatibility**. A **Missing API** warning appears directly in the list with the required minimum revision or one missing feature ID when safe to display. The console prints compatibility next to each plugin. Pages start at 1, for example `/fd ver 2`. The console lists all rows when no page is given.
 3. In game, click **Copy report** and paste the plain text alongside the reproduction steps and expected outcome. Console admins can copy the version output directly. `local` indicates no assigned build number. `unknown` means a field was unavailable or unsuitable for copying. The clipboard summary uses a fixed set of build, environment and plugin fields. Review any separate log attachments for addresses, player information and credentials before sharing.
 
 **Reading addon states**
@@ -33,14 +34,16 @@ Every FD command requires `farmersdelight.command`, granted to everyone by defau
 - **Enabled addons** counts an active plugin once if it registered a description, content, recipe types, buffs, debug tools or statistics. VillagersDelight can register its description independently of harvest statistics.
 - **Related plugin** means the plugin declares an FD dependency and FD found no registration.
 - **Disabled** covers plugins the server can still identify. Check the startup logs for missing plugins.
-- **Compatibility** checks the minimum FD revision and features declared by the addon. **OK** means all requirements are met. **Missing API** flags an unmet requirement. **Unknown** means no declaration is available. Server and resource pack compatibility require separate checks.
+- **Compatibility** checks the minimum FD revision and features declared by a registered addon. **OK** means all requirements are met. **Missing API** flags an unmet requirement. **Unknown** means no declaration is available. Related dependency-only plugins are kept in their own count and are not treated as incompatible. Server and resource pack compatibility require separate checks.
 - Addons have independent version numbers. Compare the [addon API requirements](../../api-docs/en/farmersdelight-api.md) with the available features. An addon can work without a stats entry.
 
 ## First checks
 
-Click **Diagnostics** in `/fd stats` or run `/fd stats doctor` (`fd stats doctor` in the console) to inspect default recipe counts, discovery storage, queued reads, unsaved players, async tasks and pending data pack restarts. Addon counts reflect enabled plugins with matching API declarations. Rejections are cumulative since startup. FD station archives are checked asynchronously for up to 256 directory entries. A plus sign denotes a lower bound and `?` means unavailable. Review delivery manually. The command never replays archives.
+Click **Diagnostics** in `/fd stats` or run `/fd stats doctor` (`fd stats doctor` in the console) to inspect default recipe counts, discovery storage, queued reads, unsaved players, async tasks and pending data pack restarts. A storage error remains visible even if discovery is off. Rejections are cumulative since startup.
 
-Search defaults to `pot` and accepts `board` or a fully qualified addon type. Addon hand searches compare displayed inputs and may miss alternatives. Favorites and recent lists support pot and board.
+Both `/fd version` and `/fd stats doctor` group enabled, registered addons by declaration status. The three counts for met requirements, missing API and unverified declarations add up to the enabled addon count. Disabled plugins and dependency-only plugins are counted separately.
+
+FD checks up to 256 entries in the station recovery directory asynchronously. A plus sign denotes a lower bound and `?` means unavailable. Review delivery manually. The command never replays archives.
 
 ## Runtime stats
 
@@ -61,6 +64,22 @@ Feature timings can overlap, so adding them together cannot give server MSPT. Se
 ## Recipes and discovery
 
 `/fd recipe` opens the recipe viewer. Specify `cooking_pot`, `cutting_board`, `special`, `book` or an addon recipe type. Use a full namespaced ID if short names collide. `pot` and `cookingpot` open the cooking pot, `board` and `cuttingboard` open the cutting board, and `special_recipes` opens special recipes. `addon`, `addons` and `recipebook` also open the addon book.
+
+Search and favorites are [separate modules](first-config.md#recipe-search-and-favorites), both **off by default**. Commands for a disabled module are unavailable and do not appear in tab completion.
+
+### Search and held items
+
+With `recipe-search.enabled` on, search defaults to `pot` and accepts `board` or a fully qualified addon type. Addon hand searches compare displayed inputs and may miss alternatives.
+
+Use `/fd recipe search pot carrot` to find dishes such as vegetable soup by ingredient. Pot and board searches check recipe IDs, result names, ingredients, alternatives and tag IDs. Only the first four preview names per tag are searched. For a specific substitute, hold it and run `/fd recipe hand pot` or `/fd recipe hand board`.
+
+### Favorites and recent recipes
+
+With `recipe-favorites.enabled` on, run `/fd recipe favorites` or `/fd recipe recent` for the cooking pot. Add `board` for the cutting board. Each station keeps up to 64 favorites and 12 recent recipes per player. Hidden recipes still count towards the limit. Right-click a visible favorite to remove it individually.
+
+To clear **all** your favorites for one station, including hidden entries, run `/fd recipe favorites clear pot` or `/fd recipe favorites clear board`. Check the station and count, then click **Confirm** within 30 seconds or repeat the command with `confirm` at the end. If the list changes, the server reloads the FD config or the prompt expires, start again. The command leaves recent recipes, your other station and other players' lists unchanged.
+
+### Recipe discovery
 
 ```text
 /fd recipe discovery status [player] [--page=N]

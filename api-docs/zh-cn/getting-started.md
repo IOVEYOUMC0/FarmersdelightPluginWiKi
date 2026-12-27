@@ -6,7 +6,7 @@ icon: circle-play
 
 # 快速上手
 
-FarmersDelight 是基于 CraftEngine 的 Paper / Folia 插件。附属（addon）是**一个独立的 Bukkit 插件**，与 FarmersDelight 跑在同一个 JVM 里，硬依赖 FarmersDelight，并在进程内直接调用它的 Java API。这里没有任何 网络协议，也没有命令桥接——你编译时链接一个 jar，运行时直接调方法。
+FarmersDelight 是基于 CraftEngine 的 Paper / Folia 插件。本页以 FDAddonTemplate 为例。它是**独立的 Bukkit 插件**，硬依赖 FarmersDelight，在同一 JVM 内直接调用 FD 的 Java API。仅需可选联动的插件也可将 FD 声明为可选依赖。
 
 本页讲的是构建配置、清单文件（`paper-plugin.yml`）的写法、`onEnable` 里该做什么，以及每个附属都应当装上的生命周期保护。
 
@@ -16,25 +16,25 @@ FarmersDelight 是基于 CraftEngine 的 Paper / Folia 插件。附属（addon�
 
 ### 选对构建产物
 
-在 FD 仓库运行 `./gradlew build`，Windows 可用 `gradlew.bat build`。下表以 FD `1.1.0-beta.1` 为例，文件均位于 `build/libs/`。
+在 FD 仓库运行 `./gradlew build`，Windows 可用 `gradlew.bat build`。下表以 FD `1.1.0-beta.2` 为例，文件均位于 `build/libs/`。
 
 | 产物 | 任务 | 用途 |
 | --- | --- | --- |
-| `farmersdelight-1.1.0-beta.1.jar` | `shadowJar` | 放入服务器 `plugins/` 的运行插件 |
-| `farmersdelight-plugin-1.1.0-beta.1-api.jar` | `apiJar` | 只含 API，供手动编译使用 |
-| `farmersdelight-plugin-1.1.0-beta.1.jar` | `pluginJar` | 只含 API，供 Gradle 依赖替换和 Maven 发布使用 |
+| `farmersdelight-1.1.0-beta.2.jar` | `shadowJar` | 放入服务器 `plugins/` 的运行插件 |
+| `farmersdelight-plugin-1.1.0-beta.2-api.jar` | `apiJar` | 只含 API，供手动编译使用 |
+| `farmersdelight-plugin-1.1.0-beta.2.jar` | `pluginJar` | 只含 API，供 Gradle 依赖替换和 Maven 发布使用 |
 
-模块坐标为 `com.huidu.farmersdelight:farmersdelight-plugin:1.1.0-beta.1`。服务器只安装运行插件。两个 API 包都不含内部实现。
+模块坐标为 `com.huidu.farmersdelight:farmersdelight-plugin:1.1.0-beta.2`。服务器只安装运行插件。两个 API 包都不含内部实现。
 
 ### 构建 FDAddonTemplate
 
 每个仓库独立维护 `gradle/version.properties`。其中 `version` 填附属自己的语义化版本。`paper-plugin.yml` 中保留 `version: '${version}'`。构建脚本统一写入版本、构建号、发布渠道和提交短码。本地可传 `-PbuildNumber=142` 指定构建号。未提供编号且无 CI 编号时显示 `local`，提交号不可用时显示 `unknown`。
 
-1. **工作区开发**。将 FD 源码放在 `../FarmersDelight`，或传入 `-PfarmersDelightSource=../path/to/FarmersDelight`，然后在模板目录运行 `./gradlew build`。组合构建优先读取所选 FD 源码的 `gradle/version.properties`。验证当前 API 时选择 `1.1.0-beta.1` 源码。
+1. **工作区开发**。将 FD 源码放在 `../FarmersDelight`，或传入 `-PfarmersDelightSource=../path/to/FarmersDelight`，然后在模板目录运行 `./gradlew build`。组合构建优先读取所选 FD 源码的 `gradle/version.properties`。验证当前 API 时选择 `1.1.0-beta.2` 源码。
 2. **独立模板**。没有本体源码时，模板获取 `farmersDelightRevision` 锁定的公开提交，核对完整 SHA，再将其加入组合构建。当前提交前缀为 `fb4301db`，属于已包含交付回执的早期 `1.0.4` 开发版。旧源码没有版本文件时，`farmersDelightApiVersion` 提供坐标中的版本号。调整源码锁定时要同时核对这两项。`./gradlew addonCheck` 也会使用所选源码中的 `tools/addon_testkit.py`。
 3. **离线或无 Git**。可解压 FD 源码后用 `-PfarmersDelightSource` 指定目录。使用 `--offline` 前需缓存 Gradle 发行包、插件及依赖。首次从远端获取源码需要 Git 与网络。
 
-模板在 `onLoad` 和 `onEnable` 两处探测 [API 修订号与能力](farmersdelight-api.md)，要求修订号至少为 4，同时具有 `compat-ce` 和 `item-delivery-receipts`。较早的修订 4 构建仍可能缺少对应方法。
+模板在 `onLoad` 和 `onEnable` 两处探测 [API 修订号与能力](farmersdelight-api.md)，要求修订号至少为 4，同时具有 `compat-ce`、`item-delivery-receipts` 和 `owned-addon-registrations` 三项能力。独立构建用来编译的 `fb4301db` 缺少 `owned-addon-registrations`，将该版本 FD 装到服务器上会导致当前模板自行停用。运行测试时请安装具备全部三项能力的 FD 构建。
 
 ### 其他硬依赖 FD 的附属
 
@@ -116,6 +116,9 @@ public void onEnable() {
         return;
     }
 
+    if (FarmersDelightApi.get().hasFeature("addon-descriptions")) {
+        TemplateApiProbe.describe(this);
+    }
     // Count this addon's CraftEngine blocks in FarmersDelight's block-state usage report.
     FarmersDelightApi.get().registerAddonBlockNamespace("fdaddon");
 
@@ -258,7 +261,7 @@ FarmersDelight 自己装了 `CraftEngineWatchdogListener`：服务器还在跑�
 getServer().getPluginManager().registerEvents(new RequiredPluginWatchdog(this), this);
 ```
 
-无参构造监听 `FarmersDelight` 和 `CraftEngine`——家族里每个附属的两个硬依赖。依赖别的插件时显式传名字：
+`new RequiredPluginWatchdog(this)` 监听模板的两个硬依赖 `FarmersDelight` 和 `CraftEngine`。若硬依赖不同，请显式传入完整的必需插件名称列表。可选联动插件应排除在外。
 
 ```java
 new RequiredPluginWatchdog(this, "FarmersDelight", "CraftEngine", "YourOtherDependency");

@@ -219,9 +219,10 @@ A stable editor instance is worth keeping if you cache drafts in memory across o
 `RecipeType.editor()` is queried on every open, so returning a new instance each time discards anything the
 previous one held.
 
-When a station has many recipes, the edit-mode list in `/fd recipe edit` is searchable: its filter slot becomes a
-search button (left click types a substring of the recipe id or of the result name in chat, sneak-click clears
-it). The search only filters that edit list; the normal browse list keeps its craftable filter.
+The cooking pot and cutting board edit lists in `/fd recipe edit <type>` show a search button only when
+`recipe-search.enabled` is on in `config.yml` (off by default). Left-click the button and enter part of a
+recipe ID or result name in chat. Sneak-click to clear the query. The editor and the craftable filter in
+the normal recipe list work independently of this [search setting](../../server-guide/en/first-config.md#recipe-search-and-favorites).
 
 ## Async file saving contract
 

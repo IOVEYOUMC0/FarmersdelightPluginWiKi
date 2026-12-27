@@ -9,7 +9,8 @@ icon: calendar-check
 
 | 类型                           | 形态                   | `@ApiStatus`     |
 | ---------------------------- | -------------------- | ---------------- |
-| `FarmersDelightAdvancements` | 静态门面，`final`，私有构造    | `@NonExtendable` |
+| `FarmersDelightAdvancements` | 静态门面，`final`，私有构造    | 无 |
+| `AdvancementAvailability` | 可用性枚举 | 无 |
 | `AdvancementTree`            | 流式构建器，`final`，包级私有构造 | 无                |
 
 面向附属插件的稳定接口，封装 FarmersDelight 对 UltimateAdvancementAPI（UAA）的接入。两类用途：
@@ -25,24 +26,32 @@ icon: calendar-check
 
 ## 可用性
 
-CE 内容包可在 `configuration/` 下的任意 YAML 里用 `farmersdelight_advancements` 根键提供进度树，由 CraftEngine 在加载数据包时读出来交给 FD。根键必须带 `farmersdelight_` 前缀：CraftEngine 自己占用了 `advancements` / `advancement`（其解析实现是空的），用那两个名字的段谁都不会读。命名空间默认取数据包 `pack.yml` 里的 `namespace`；要给一个数据包挂多个命名空间的进度树，写 `farmersdelight_advancements#<命名空间>:`。配置树未填写任何 `x` / `y` 时按 `parent` 关系调用项目 UAA 补丁版的原版布局算法；只要写了坐标就保留手动布局。Java `AdvancementTree` 仍使用调用方提供的坐标。 每个进度下面还可以写 `experience: <数值>`，声明达成时发放的经验（可选，默认不发）。
-
 ```java
+public static AdvancementAvailability availability();
 public static boolean isAvailable();
 ```
 
-当 UltimateAdvancementAPI 插件已安装**且已启用**、并且 FarmersDelight 的进度系统已启用时返回 true。此值为 false 时，门面上其它所有方法都是 null 安全的空操作（查询返回 `false`，void 方法什么也不做），所以加这层判断是为了打一条 清晰的日志，而不是为了避免崩溃。
-
-两个真实附属插件都是同一个开头：
+`isAvailable()` 等价于 `availability() == AdvancementAvailability.AVAILABLE`。FD 必须可用、`advancements.enabled` 已开启，且 UAAPI 已启用。
+其他返回值为 `PLUGIN_UNAVAILABLE`、`DISABLED_BY_CONFIG` 或 `API_NOT_INSTALLED`。缺少自动布局时仍可注册进度页，`API_PATCH_MISSING` 仅为兼容旧附属保留。
+不可用时，`has` 和 `register()` 返回 `false`，授予、撤销和展示操作会跳过。附属可以用 `logName()` 记录原因。
 
 ```java
-if (!FarmersDelightAdvancements.isAvailable()) {
-    log.info("Advancements disabled (UltimateAdvancementAPI not loaded).");
+var state = FarmersDelightAdvancements.availability();
+if (state != AdvancementAvailability.AVAILABLE) {
+    log.info("Advancements unavailable (" + state.logName() + ")");
     return false;
 }
 ```
 
-这属于正常的软依赖空操作，不是错误。
+### CE 内容包与布局
+
+在 `configuration/` 下的 YAML 中用 `farmersdelight_advancements` 根键声明进度树，保留 `farmersdelight_` 前缀。命名空间默认取 `pack.yml` 的 `namespace`。一个包提供多棵树时，用 `farmersdelight_advancements#<命名空间>:` 分别指定。节点可选填 `experience: <数值>`，默认不发经验。
+
+内置页、CE 内容包和 Java `AdvancementTree` 都按当前 UAAPI 的能力选择布局。
+
+* 支持自动布局时，FD 按筛选后保留的父子关系重新排列整棵树。手动填写 `x`、`y` 也会重新排版。
+* 缺少自动布局接口时，FD 使用声明坐标。CE 未填的坐标默认为 `0`。为避免节点重叠，建议为每个节点提供一组不同的坐标。
+* CE 和 Java 附属的两个坐标分别校验。负数、`NaN` 和正负无穷大都会转换为 `0`，另一轴的合法值保留。
 
 ## FarmersDelight 自带标签页
 
@@ -54,11 +63,14 @@ public static boolean has(Player player, String advancementId);
 public static void    showFarmersDelightTab(Player player);
 ```
 
-`advancementId` 是裸 id，不带命名空间也不带标签页前缀。自带标签页就是下面这 23 个节点——这是完整清单，顺序 与 `AdvancementManager` 的声明顺序一致：
+`advancementId` 使用裸 id，无需命名空间或标签页前缀。内置页共声明 21 个节点，实际显示的节点受配置和已加载内容影响。
 
-* `root`、`craft_knife`、`place_campfire`、`get_fd_seed`、`get_ham`、`harvest_straw`、 `place_organic_compost`、`use_cutting_board`、`obtain_netherite_knife`、`use_skillet`、`place_skillet`、 `place_cooking_pot`、`place_feast`、`master_chef`、`eat_nourishing_food`、 `hit_raider_with_rotten_tomato`、`get_mushroom_colony`、`plant_rice`、`plant_all_crops`、 `get_organic_compost`、`get_rich_soil`、`hoe_rich_soil`、`harvest_ropelogged_tomato`。
+* 根节点为 `root`。
+* 烹饪分支包括 `place_campfire`、`use_skillet`、`place_skillet`、`place_cooking_pot`、`eat_nourishing_food`、`place_feast`、`master_chef`。
+* 农耕分支包括 `get_fd_seed`、`get_mushroom_colony`、`plant_rice`、`plant_all_crops`、`harvest_ropelogged_tomato`、`hit_raider_with_rotten_tomato`。
+* 小刀与收获分支包括 `craft_knife`、`get_ham`、`harvest_straw`、`use_cutting_board`、`obtain_netherite_knife`、`place_organic_compost`、`get_rich_soil`。
 
-其中是多任务进度的有**两个**，不是一个：
+以下两个进度各自包含多个任务。
 
 * `master_chef`——它的 criterion 是 27 个 FarmersDelight 菜品物品名（`mixed_salad`、`cooked_rice`、 `beef_stew`……`gleaming_salad`），吃掉对应菜品各授予一项。
 * `plant_all_crops`——它的 criterion 是 19 个作物名（`wheat`、`beetroot`、`carrot`、`potato`、`cabbage`、 `tomato`、`onion`、`rice`、`melon`、`pumpkin`、`sweet_berries`、`sugar_cane`、`kelp`、`cocoa`、 `nether_wart`、`chorus_flower`、`brown_mushroom`、`red_mushroom`、`glow_berries`），种下对应作物各授予 一项。正是它那些原版子任务保证了：无论 FarmersDelight 的作物出什么事，它始终可获得。
@@ -78,7 +90,7 @@ public static AdvancementTree tree(String tabId);
 public static void            unregister(String tabId);
 ```
 
-`tree(tabId)` 开始构建一棵新树。用同一个 `tabId` 重复注册会替换掉之前的那棵。`unregister` 会移除定义并销毁已构建的 UAA 标签页 —— 请在 `onDisable` 里调用。
+`tree(tabId)` 创建构建器。请使用附属独有的 `tabId`，`farmersdelight` 已保留。项目分支支持替换 FD 管理的同名页。缺少自动布局接口时，重复注册已加载的同名页会返回 `false`，原页保持不变。附属停用时请在 `onDisable` 中调用 `unregister(tabId)` 移除自己的定义及页面。
 
 ### 构建器
 
@@ -99,7 +111,7 @@ public AdvancementTree experience(String advancementId, int experience);
 public boolean register();
 ```
 
-* **有且只有一个 root。** `root` 固定放在网格 0,0，边框为 `task`；`background` 是贴图路径，传 `null` 用默认值。
+* 每棵树声明一个 `root`，默认坐标为 `(0, 0)`，边框为 `task`。自动布局会重新计算根节点位置。`background` 是贴图路径，传 `null` 使用默认值。
 * `frame` 取 `"task"`、`"goal"`、`"challenge"` 之一。
 * `x` / `y` 是 `float` 网格坐标 —— 直接传 int 字面量没问题，会自动加宽。
 * `multiTask` 在所有具名 criterion 都被授予后完成。
@@ -119,7 +131,7 @@ public boolean register();
 
 ### 聊天公告
 
-达成公告按原版格式发送：客户端本地化 `chat.type.advancement.task` / `.goal` / `.challenge`，标题放在方括号里，
+项目的 UAAPI 分支按原版格式发送达成公告。客户端本地化 `chat.type.advancement.task` / `.goal` / `.challenge`，标题放在方括号里，
 方括号取边框色（`task`、`goal` 绿，`challenge` 深紫）。悬停框是「标题 + 换行 + 描述」，标题只出现一次；组件式显示的
 悬停文字同样带边框色。
 
@@ -128,7 +140,7 @@ public boolean register();
 
 ### 组件标题
 
-标题是翻译键时，直接以组件传给显示对象：本仓库的 UAAPI 支持
+附属向 `AdvancementTree` 传入字符串即可。FD 会检测 UAAPI 的组件构造器。缺少该构造器时，FD 从资源包的 `en_us.json` 读取英文标题和描述，未找到时保留原键。公告由已安装的 UAAPI 构建生成。项目分支支持
 `new AdvancementDisplay(icon, BaseComponent title, BaseComponent description, frame, showToast, announceChat, x, y)`。
 组件显示模式下进度界面、弹框与聊天公告都由客户端按自己的语言渲染，组件自带的样式会保留（公告的方括号仍取边框色）。
 组件自身没有颜色时由 API 补上边框色（与文本构造器的 `defaultColor` 一致），所以进度界面标题会随
@@ -161,7 +173,6 @@ AdvancementTree tree = FarmersDelightAdvancements.tree(TAB_ID)
                 "challenge", 3, 0, CRAFTING_PROBLEM_DRINKS)
         // 可选：达成时发放的经验，对应原模组的 rewards.experience。
         // 可以写在链式调用的任何位置，register() 时才生效；id 必须是这棵树里声明过的。
-        .experience(COOK_FIERY_FONDUE, 50)
         .experience(CRAFTING_PROBLEM, 100);
 
 boolean ok = tree.register();
@@ -182,8 +193,6 @@ private static ItemStack icon(String ceId, Material fallback) {
 }
 ```
 
-使用负数坐标前需要知道：负数 `y`（用来把节点摆到父节点上方，贴合原版布局）需要一个允许负值的 UAA 构建版本 —— 原版 UltimateAdvancementAPI 在 `AdvancementDisplay` 里会拒绝 `y < 0`。
-
 ## 内容依赖声明
 
 要解决的问题是：服主把某件物品从 CraftEngine 资源包里删掉后，只能靠这件物品达成的进度就永远挂在标签页上、再也拿 不到。
@@ -202,7 +211,7 @@ public AdvancementTree requiresCriterion(String advancementId, String criterion,
 * 两者都是可选、叠加式的。没有声明依赖的进度或 criterion 始终展示，这也是你完全不调用这两个方法时的行为。
 * 只有当某个 id 缺失就真的不可能达成时，它才属于这份列表；声明过头会把仍然能玩的内容藏起来。
 * 对同一个进度再次调用 `requires` 是**替换**上一份列表。
-* 标签页 root 永远保留，忽略任何依赖声明。
+* 根节点始终保留。为它声明非空的 `requires` 后，FD 不再自动授予根节点。附属可以在满足条件时主动授予。
 * 如果某个进度的所有 criterion 都会被丢弃，则改为保留完整列表（一个 criterion 都没有的进度无法注册），并记录一条 警告。
 * 变长参数里混进 `null` 或空白会被过滤掉，不会破坏注册。
 * 最终决定权在服主：FarmersDelight `config.yml` 里的 `auto-disable-missing` 可以整体关闭该机制，`force-enable` / `force-disable` 列表（条目写成进度 id 或 `tabId:id` 均可）可以覆盖单条决策。
@@ -231,7 +240,7 @@ public static boolean has(String tabId, Player player, String advancementId);
 public static void    showTab(String tabId, Player player);
 ```
 
-语义与 FarmersDelight 自带标签页那组一致：授予非 root 进度会先自动补授 root，按 id 授予多任务进度会授予它的全部 子任务，未知 id 被忽略。对多任务 id 调用 `revoke` 会对称地撤销它的全部子任务，且不会动 root。
+根节点没有声明内容依赖时，授予其他节点会先补授根节点。按 id 授予多任务进度会授予它的全部子任务，未知 id 会被忽略。对多任务 id 调用 `revoke` 会撤销全部子任务，根节点保持不变。
 
 这五个方法都会先解析出已构建的标签页，标签页当前未加载时全部空操作 —— 包括 `register()` 已返回 `true` 但进度系统 尚未就绪的那段窗口，以及系统处于下线状态的那段窗口。在这些窗口里发出的授予会被静默丢弃，所以请让授予由玩法事件 驱动，而不是写在启动流程里。
 
@@ -255,7 +264,7 @@ public static boolean has(Player player, String advancementId) {
 
 你注册的定义会一直保留。真正的 UAA 标签页只在进度系统就绪期间构建 —— 即 CraftEngine 物品加载完成且 UAA 已启用之后 —— 系统下线时销毁，回来时重建。
 
-重建后，FarmersDelight 会对已在线的玩家重新展示每个重建过的标签页（重新授予 root 并重新展示），这样标签页不会从他们 的客户端上消失、非要重新登录才回来。
+重建后，FD 会向进度数据已加载的在线玩家重新展示标签页。其他玩家等数据加载完成后再同步。只有未声明内容依赖的根节点会在同步时自动授予。
 
 对附属插件而言，实践上就是：
 
@@ -264,10 +273,10 @@ public static boolean has(Player player, String advancementId) {
 
 ## 线程模型
 
-所有授予、撤销、查询最终都会调进 UltimateAdvancementAPI，门面自身不做任何调度 —— 你在哪个线程调用，它就在哪个线程 执行。
+授予、撤销和查询会在调用线程上执行。Folia 上的 `showFarmersDelightTab` 和 `showTab` 会将展示操作调度到目标玩家所属区域。
 
 {% hint style="warning" %}
-没有文档说明底层调用的线程契约。稳妥的假设是按面向玩家的 Bukkit 状态处理 —— Paper 上在主线程调用，Folia 上在该玩家的区域线程调用。门面会捕获并吞掉底层授予调用抛出的异常（best-effort），因此线程违规可能表现为"进度悄悄 没生效"，而不是一条堆栈。
+涉及玩家状态的调用请在 Paper 主线程或 Folia 目标玩家所属区域线程执行。请等玩家数据加载完成后再授予进度。底层授予失败时，调用方可能收不到异常。
 {% endhint %}
 
 ## 相关页面

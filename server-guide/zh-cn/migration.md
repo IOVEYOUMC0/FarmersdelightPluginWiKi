@@ -27,6 +27,10 @@ icon: arrows-rotate
 
 完整停服后备份 `plugins/FarmersDelight/recipe-discovery.db` 和同名的 `-wal`、`-shm` 文件（如存在）。旧 `recipe-discovery.yml` 仅在首次成功初始化时导入，随后修改旧文件不会恢复进度。升级前也要备份玩家数据，收藏和最近查看随玩家数据保存。重启后用 `/fd stats doctor` 和 `/fd recipe discovery status 玩家名` 核对。
 
+### 恢复搜索和收藏入口
+
+如果旧配置中没有[配方模块开关](first-config.md#配方搜索与收藏)，升级后两个模块默认关闭。需要关键词搜索和手持查询时，把 `recipe-search.enabled` 设为 `true`。需要收藏和最近查看时，把 `recipe-favorites.enabled` 设为 `true`。保存后执行 `/fd reload config`。关闭收藏只会暂停记录，不会清空原有列表。
+
 ## 配置自动迁移改名的键
 
 每次启动，FarmersDelight 都会拿你的 `config.yml` 与当前运行构建随包的那份对齐，而**不改动你设过的任何值**：

@@ -20,7 +20,7 @@
 | 插件 | 方向 | 提供什么 | 状态 |
 | --- | --- | --- | --- |
 | PlaceholderAPI | FD → PAPI | `%farmersdelight_buff_*%`、`%farmersdelight_api_version%`、`%farmersdelight_discovery_enabled%`、`%farmersdelight_discovered_*%` | 支持 |
-| UltimateAdvancementAPI | FD → 它 | 成就页 UI；无 layout 重载的非补丁版本会禁用 FD 成就页而不是崩溃 | 支持 |
+| UltimateAdvancementAPI | FD → 它 | 进度页。缺少自动布局接口时使用声明坐标，缺少组件显示构造器时使用英文文本 | [项目分支已联测](requirements.md)，上游原版的回退路径仅核对了源码 |
 | AuraSkills | FD → 它 | 厨锅技能经验（可配置奖励） | 支持 |
 | Leveler | FD → 它 | [厨锅与 CE 事件的职业经验](profession-xp.md) | 支持 |
 | MMOItems、ItemsAdder、Nexo、Oraxen | FD ← 它们 | 经 CraftEngine `ItemSource` 的外部物品来源；把 provider 名加入 `external-item-sources` 即可识别手持物品 | 支持 |

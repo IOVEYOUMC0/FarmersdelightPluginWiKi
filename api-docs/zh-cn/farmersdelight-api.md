@@ -43,7 +43,7 @@ BrewinAndChewin 也这么做：它的 `onEnable` 先过自己的热重载守卫�
 
 ## 给接口本身做版本
 
-插件版本遵循 SemVer，当前开发版为 **`1.1.0-beta.1`**。主版本用于破坏性变更，次版本用于向后兼容的功能与公共 API 扩展，修订版本用于兼容性修复。预发布后缀统一使用 `-alpha.N`、`-beta.N`、`-rc.N`。构建号和提交短码单独记录，管理员可以用 [`/fd version`](../../server-guide/zh-cn/commands.md) 查看。
+插件版本遵循 SemVer，当前开发版为 **`1.1.0-beta.2`**。主版本用于破坏性变更，次版本用于向后兼容的功能与公共 API 扩展，修订版本用于兼容性修复。预发布后缀统一使用 `-alpha.N`、`-beta.N`、`-rc.N`。构建号和提交短码单独记录，管理员可以用 [`/fd version`](../../server-guide/zh-cn/commands.md) 查看。
 
 ### `int apiVersion()`
 
@@ -54,7 +54,8 @@ BrewinAndChewin 也这么做：它的 `onEnable` 先过自己的热重载守卫�
 | `1.0.0`、`1.0.1` | 2 | 已发布版本 |
 | `1.0.2`、`1.0.3` | 4 | 已发布版本。`1.0.2` 引入 `AsyncRecipeEditor` |
 | `1.0.4` | 4 | 较早的未发布开发版本，能力随提交变化 |
-| `1.1.0-beta.1` | 4 | 当前预发布版。HUD 元数据、粒子、交付回执及区域调度等能力需逐项探测 |
+| `1.1.0-beta.1` | 4 | 较早的预发布开发版 |
+| `1.1.0-beta.2` | 4 | 当前预发布版。HUD 元数据、粒子、交付回执及区域调度等能力需逐项探测 |
 
 开发过程中的修订 3 引入 `DisplayGroup` 和 `HeatSources`，修订 1 引入 `apiVersion()`。修订号的间隔不代表缺失的正式发布版。更早的构建没有 `apiVersion()` 时，可捕获 `NoSuchMethodError` 并按修订 0 处理。
 
@@ -132,6 +133,8 @@ if (version >= 1) {
 
 在 `onEnable` 确认运行条件后调用 `FarmersDelightAddons.register`。报告以插件实例为标识，从插件元数据读取名称和版本。同一实例重复注册会替换声明。用 `description(owner)` 查询、`unregister(owner)` 撤销，停用时 FD 也会清理。无声明的附属显示兼容性未知。注册只用于报告，附属仍需自行检查启动条件。
 
+声明应与附属实际检查的条件一致。[管理员版本报告](../../server-guide/zh-cn/commands.md)先检查最低修订号，再检查所需能力。列表最多展示一项缺失的能力 ID，复制诊断信息时省略该 ID。`/fd stats doctor` 对已启用并注册的附属使用相同的统计口径。
+
 ```java
 import com.huidu.farmersdelight.api.FarmersDelightApi;
 import com.huidu.farmersdelight.api.addon.FarmersDelightAddons;
@@ -141,8 +144,15 @@ import org.bukkit.plugin.java.JavaPlugin;
 public final class ExampleAddon extends JavaPlugin {
     @Override
     public void onEnable() {
-        if (FarmersDelightApi.get().hasFeature("addon-descriptions")) {
-            FarmersDelightAddons.register(this, 4, Set.of("compat-ce", "item-delivery-receipts"));
+        var api = FarmersDelightApi.get();
+        int minimumRevision = 4;
+        var required = Set.of("compat-ce", "item-delivery-receipts", "owned-addon-registrations");
+        if (!api.isAvailable() || api.apiVersion() < minimumRevision || !required.stream().allMatch(api::hasFeature)) {
+            getServer().getPluginManager().disablePlugin(this);
+            return;
+        }
+        if (api.hasFeature("addon-descriptions")) {
+            FarmersDelightAddons.register(this, minimumRevision, required);
         }
     }
 }
@@ -152,16 +162,16 @@ public final class ExampleAddon extends JavaPlugin {
 
 ### 当前附属依赖
 
-这里列出开发版本。五个硬依赖 FD 的附属以 `1.1.0-beta.1` 的 API 制品为编译目标。它们在运行时共用的最低要求是 **API 修订号至少为 4**，并提供 `compat-ce` 与 `item-delivery-receipts`。调用相关方法前应核对全部条件。
+五个硬依赖 FD 的附属以 `1.1.0-beta.2` 的 API 制品为编译目标。它们与 FDAddonTemplate 在运行时都要求 **API 修订号至少为 4**，且同时具有 `compat-ce`、`item-delivery-receipts` 和 `owned-addon-registrations` 三项能力。下表列出各开发版本的额外要求。
 
 | 附属 | 版本 | 运行时 FD 要求 |
 | --- | --- | --- |
-| BrewinAndChewin | `1.1.0-beta.1` | 共同最低要求 |
-| CrabbersDelight | `1.0.3-beta.1` | 共同最低要求，另需 `owned-addon-registrations` |
-| FruitsDelight | `0.1.0-alpha.1` | 共同最低要求 |
-| BarbequesDelight | `1.0.3-beta.1` | 共同最低要求，另需 `region-task-settlement` 与 `owned-addon-registrations` |
-| EndsDelight | `1.0.5-beta.1` | 共同最低要求，另需 `region-task-settlement` 与 `owned-addon-registrations` |
-| VillagersDelight | `0.2.0-beta.1` | FD 为可选依赖，必需 CraftEngine |
+| BrewinAndChewin | `1.1.0-beta.2` | 共同最低要求 |
+| CrabbersDelight | `1.0.3-beta.2` | 共同最低要求 |
+| FruitsDelight | `0.1.0-beta.2` | 共同最低要求 |
+| BarbequesDelight | `1.0.3-beta.2` | 共同最低要求，另需 `region-task-settlement` |
+| EndsDelight | `1.0.5-beta.2` | 共同最低要求，另需 `region-task-settlement` |
+| VillagersDelight | `0.2.0-beta.2` | 必需 CraftEngine，FD 为可选依赖。可注册声明时填修订号 0，所需能力为空 |
 | FDAddonTemplate | `1.2.0` | 共同最低要求，见[源码锁定与本地构建](getting-started.md) |
 
 能力探测只确认所需的 FD API 可用。服主仍需核对 CraftEngine、服务端及 Java 版本。一个附属可以提供零个或多个统计入口，具体 ID 可用 `/fd stats addon` 查看。

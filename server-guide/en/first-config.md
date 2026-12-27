@@ -126,6 +126,8 @@ The master switch for the hopper ↔ station bridge (cooking pot, cutting board,
 with your other plugins, **turn this master switch off first** to isolate the problem, then re-enable and tune
 each station's own `allow-hopper: true/false` in `config.yml`.
 
+By default a hopper conducts heat from the block below it. A hopper alone cannot heat a station. An unchanged older `heat-sources.entries` table upgrades automatically. In a customized table, set `heat-source: false` and `conductor: true` on the hopper rule to get the same behavior.
+
 CrabbersDelight crab traps and worm bins use native hopper containers independently of the FD station switch above. A hopper pointing down from above inserts bait/compost; a hopper below extracts products. Amount and cooldown follow server settings (defaults: one item per transfer and eight ticks), including redstone locking and inventory move events. Tackle box furniture has no hopper access.
 
 ## Cooking XP and CE levelers
@@ -160,6 +162,22 @@ compatibility:
 ```
 
 Both switches default to on and only do anything when the other plugin is present, so a server without it is unaffected. `enabled` is the master switch; set `recipe-auto-fill` to `false` to keep the plugin installed but disable this interaction. Apply changes with `/fd reload all`. No per-recipe configuration is needed: the recording travels on the item itself.
+
+## Recipe search and favorites
+
+These independent modules are **off by default**, including on upgrades where the keys are missing. Both sections belong at the top level of `plugins/FarmersDelight/config.yml`. Set either `enabled` value to `true` and run `/fd reload config`.
+
+```yaml
+recipe-search:
+  enabled: false
+recipe-favorites:
+  enabled: false
+```
+
+- `recipe-search.enabled` enables keyword and held-item queries for the cooking pot, cutting board and registered addon recipe types. It also enables chat search in the pot and board lists and their editor.
+- `recipe-favorites.enabled` enables right-click favorites, the recent history and the commands to view or clear favorites for the pot and board. While disabled, FD leaves both lists in player data untouched and stops recording views. Re-enable the module to use them again.
+
+Players can still browse, filter by available ingredients, fill the pot and craft with both modules off. See [Recipe commands](commands.md#recipes-and-discovery) for examples.
 
 ## Recipe discovery (locked recipe books)
 
@@ -209,11 +227,14 @@ Turn the whole advancement tree off with `enabled: false`. Left on, `auto-disabl
 advancements whose CraftEngine content you deleted so the tree stays completable. Background:
 [Migration & upgrades](migration.md) and [Advancements](../../api-docs/en/advancements.md).
 
-Advancement names are client translation keys, which need the bundled UltimateAdvancementAPI build to render in each
-client's language. With another build the plugin still works: names fall back to the English text from the bundled
-resource pack, announcements use that build's own English message, and the console logs one
-`advancement.display_fallback` warning. Installing the bundled build restores client language and the names' own
-colours.
+Once UltimateAdvancementAPI is enabled, FD checks layout and text display support independently.
+
+- `advancement.layout_unsupported` means the build lacks automatic layout. Tabs still register using each node's
+  declared coordinates. With automatic layout, FD positions nodes according to their parent relationships.
+- `advancement.display_fallback` means the build lacks the component display constructor. FD reads English titles
+  and descriptions from the resource pack's `en_us.json` and keeps the original key for missing entries.
+  The installed UAAPI build generates the announcements. With component support, each client resolves translation
+  keys in its own language.
 
 ## Where the deeper knobs live
 

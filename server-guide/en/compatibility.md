@@ -21,7 +21,7 @@ What this build is tested against, what it integrates with, and what it delibera
 | Plugin | Direction | What it enables | Status |
 | --- | --- | --- | --- |
 | PlaceholderAPI | FD → PAPI | `%farmersdelight_buff_*%`, `%farmersdelight_api_version%`, `%farmersdelight_discovery_enabled%`, `%farmersdelight_discovered_cooking_pot%`, `%farmersdelight_discovered_cutting_board%`, `%farmersdelight_discovered_total%` | supported |
-| UltimateAdvancementAPI | FD → it | advancement tab UI; an unpatched build without the layout overload disables FD's tab instead of crashing | supported |
+| UltimateAdvancementAPI | FD → it | Advancement tabs use declared coordinates if automatic layout is unavailable and English text if the component display constructor is missing. | [Project fork tested with FD](requirements.md). Upstream fallback paths reviewed in source only. |
 | AuraSkills | FD → it | cooking-pot skill XP (configurable rewards) | supported |
 | Leveler | FD → it | [XP from pot pickups and CE events](profession-xp.md) | supported |
 | MMOItems, ItemsAdder, Nexo, Oraxen | FD ← them | external item sources via CraftEngine `ItemSource`; add the provider name to `external-item-sources` to recognize held items | supported |

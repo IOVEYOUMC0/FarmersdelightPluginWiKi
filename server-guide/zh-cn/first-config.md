@@ -116,6 +116,8 @@ hopper-interactions:
 漏斗 ↔ 工作站桥接的总开关（烹饪锅、砧板、煎锅）。如果漏斗和你别的插件打架，**先把这个总开关关掉**隔离问题，再重新开启
 并调各工作站自己的 `allow-hopper: true/false`（在 `config.yml` 里）。
 
+默认漏斗只传递下方热源的热量，单放漏斗无法加热。旧版 `heat-sources.entries` 保持整表默认时会自动迁移。自定义过规则表的服主如需相同行为，请在漏斗规则内同时写明 `heat-source: false` 和 `conductor: true`。
+
 CrabbersDelight 的蟹笼和蚯蚓箱使用原生漏斗容器，不受上面的 FD 工作站开关控制。上方朝下的漏斗输入鱼饵/堆肥，下方漏斗抽取产物；数量与冷却遵循服务端配置（默认每次 1 个、8 tick），红石锁定和库存移动事件生效。钓具箱家具不支持漏斗。
 
 ## 烹饪经验与 CE 技能来源
@@ -150,6 +152,22 @@ compatibility:
 ```
 
 两个开关默认开启，且只在对方插件存在时才生效，所以没装森罗的服务器不受影响。`enabled` 是总开关；把 `recipe-auto-fill` 设为 `false` 可以保留插件但停用这个交互。修改后 `/fd reload all` 生效。配方无需单独配置：记录跟着物品本身走。
+
+## 配方搜索与收藏
+
+两个模块相互独立，**默认都关闭**。旧配置缺少哪一个开关，升级时对应模块就保持关闭。以下两段放在 `plugins/FarmersDelight/config.yml` 顶层。按需将相应的 `enabled` 设为 `true` 后执行 `/fd reload config`。
+
+```yaml
+recipe-search:
+  enabled: false
+recipe-favorites:
+  enabled: false
+```
+
+- `recipe-search.enabled` 控制厨锅、砧板和已注册附属配方类型的关键词搜索及手持查询，也控制厨锅、砧板列表和编辑器里的聊天搜索。
+- `recipe-favorites.enabled` 控制厨锅和砧板的右键收藏、最近查看、列表查询与清空收藏。关闭后，FD 停止记录浏览，不再读写玩家数据中的这两份列表。重新开启即可继续使用原有记录。
+
+两个模块都关闭时，玩家仍可浏览配方、按备料情况筛选、填充厨锅和制作物品。用法见[配方指令](commands.md#配方与解锁)。
 
 ## 配方发现（锁定配方书）
 
@@ -196,9 +214,10 @@ advancements:
 设 `enabled: false` 关掉整棵进度树。保持开启时，`auto-disable-missing: true` 会隐藏那些你删掉了 CraftEngine 内容的
 进度，让进度树仍可完成。背景见[迁移与升级](migration.md)与[进度](../../api-docs/zh-cn/advancements.md)。
 
-进度名称是客户端翻译键，需要随附的 UltimateAdvancementAPI 构建才能按各客户端语言渲染。装了其它版本时插件不会失败：
-名称回退为随附资源包里的英文文本，达成公告用该构建自带的英文消息，控制台会打一次 `advancement.display_fallback`
-警告；安装随附的构建即可恢复客户端语言与名称自带的颜色。
+UltimateAdvancementAPI 启用后，FD 会分别检查进度布局和文本显示能力。两项检查互相独立。
+
+- `advancement.layout_unsupported` 表示当前构建缺少自动布局接口。进度页仍会注册，使用各节点声明的坐标。支持自动布局时，FD 按父子关系排列节点。
+- `advancement.display_fallback` 表示当前构建缺少组件显示构造器。FD 从资源包的 `en_us.json` 读取英文标题和描述，找不到对应条目时保留原键。达成公告由当前 UAAPI 构建生成。支持组件显示时，客户端按自己的语言解析翻译键。
 
 ## 更深的开关在哪
 

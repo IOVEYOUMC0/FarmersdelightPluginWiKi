@@ -2,9 +2,7 @@
 [简体中文](../zh-cn/getting-started.md)
 # Getting Started
 
-FarmersDelight is a Paper/Folia plugin built on CraftEngine. An addon is a **separate Bukkit plugin** that
-runs in the same JVM, declares FarmersDelight as a hard dependency, and calls into FarmersDelight's Java API
-in process. There is no network protocol and no command bridge — you compile against a jar and call methods.
+FarmersDelight is a Paper/Folia plugin built on CraftEngine. This guide uses FDAddonTemplate, a **separate Bukkit plugin** that requires FarmersDelight and calls its Java API in the same JVM. Plugins that only use FD for optional integrations can declare it as an optional dependency.
 
 This page covers the build wiring, the manifest contract, what belongs in `onEnable`, and the lifecycle
 guards every addon is expected to install.
@@ -15,25 +13,25 @@ Use `com.huidu.farmersdelight.api.**`. Other packages are internal. The advanced
 
 ### Choose the correct artifact
 
-Run `./gradlew build` in the FD repository (`gradlew.bat build` on Windows). The following `build/libs/` names are examples for FD `1.1.0-beta.1`.
+Run `./gradlew build` in the FD repository (`gradlew.bat build` on Windows). The following `build/libs/` names are examples for FD `1.1.0-beta.2`.
 
 | Artifact | Task | Use |
 | --- | --- | --- |
-| `farmersdelight-1.1.0-beta.1.jar` | `shadowJar` | Install in the server's `plugins/` directory |
-| `farmersdelight-plugin-1.1.0-beta.1-api.jar` | `apiJar` | API-only JAR for manual compilation |
-| `farmersdelight-plugin-1.1.0-beta.1.jar` | `pluginJar` | API-only module used for Gradle substitution and Maven publication |
+| `farmersdelight-1.1.0-beta.2.jar` | `shadowJar` | Install in the server's `plugins/` directory |
+| `farmersdelight-plugin-1.1.0-beta.2-api.jar` | `apiJar` | API-only JAR for manual compilation |
+| `farmersdelight-plugin-1.1.0-beta.2.jar` | `pluginJar` | API-only module used for Gradle substitution and Maven publication |
 
-The module coordinate is `com.huidu.farmersdelight:farmersdelight-plugin:1.1.0-beta.1`. Install the runtime plugin only. Both API artifacts omit internal implementations.
+The module coordinate is `com.huidu.farmersdelight:farmersdelight-plugin:1.1.0-beta.2`. Install the runtime plugin only. Both API artifacts omit internal implementations.
 
 ### Build FDAddonTemplate
 
 Each repository owns its `gradle/version.properties`. Set `version` to your addon's SemVer, independent of FD. Keep `version: '${version}'` in `paper-plugin.yml`. The script generates the version, build number, channel and short commit at build time. For a local numbered build, pass `-PbuildNumber=142`. Without a CI or explicit number the build reads `local`. Unavailable Git data reads `unknown`.
 
-1. **Current workspace.** Place the FD source at `../FarmersDelight` or specify `-PfarmersDelightSource=../path/to/FarmersDelight`. Run `./gradlew build` in the template. The composite build takes the API version from the selected FD checkout when it has `gradle/version.properties`. Use the `1.1.0-beta.1` source tree to test that API.
+1. **Current workspace.** Place the FD source at `../FarmersDelight` or specify `-PfarmersDelightSource=../path/to/FarmersDelight`. Run `./gradlew build` in the template. The composite build takes the API version from the selected FD checkout when it has `gradle/version.properties`. Use the `1.1.0-beta.2` source tree to test that API.
 2. **Standalone template.** Without a checkout, the template fetches the public commit in `farmersDelightRevision`, verifies the full SHA and includes that checkout. The current pin starts with `fb4301db`, an earlier `1.0.4` development build that already includes delivery receipts. `farmersDelightApiVersion` supplies the coordinate version for sources predating the version file. Keep these properties paired when changing the pin. This path also uses the selected checkout's `tools/addon_testkit.py` for `./gradlew addonCheck`.
 3. **Offline or without Git.** Provide an extracted FD source tree using `-PfarmersDelightSource`. For `--offline`, cache the Gradle distribution, plugins and dependencies first. A new remote source fetch requires Git and network access.
 
-The template checks [API revision and features](farmersdelight-api.md) during both `onLoad` and `onEnable`. It requires revision 4 or later, `compat-ce` and `item-delivery-receipts`. An earlier build with revision 4 alone may lack these methods.
+The template checks [API revision and features](farmersdelight-api.md) during both `onLoad` and `onEnable`. It requires revision 4 or later and all three features `compat-ce`, `item-delivery-receipts` and `owned-addon-registrations`. The standalone build uses `fb4301db` for compilation. That revision lacks `owned-addon-registrations`, so the current template disables itself if that FD build is installed on the server. For runtime testing use an FD build that supplies all three features.
 
 ### Other FD-dependent addons
 
@@ -124,6 +122,9 @@ public void onEnable() {
         return;
     }
 
+    if (FarmersDelightApi.get().hasFeature("addon-descriptions")) {
+        TemplateApiProbe.describe(this);
+    }
     // Count this addon's CraftEngine blocks in FarmersDelight's block-state usage report.
     FarmersDelightApi.get().registerAddonBlockNamespace("fdaddon");
 
@@ -292,8 +293,7 @@ copy:
 getServer().getPluginManager().registerEvents(new RequiredPluginWatchdog(this), this);
 ```
 
-The no-argument-varargs constructor watches `FarmersDelight` and `CraftEngine`, the two hard dependencies of
-every family addon. Pass names explicitly when you depend on something else:
+`new RequiredPluginWatchdog(this)` watches the template's two required dependencies, `FarmersDelight` and `CraftEngine`. Pass the full list of required plugin names if it differs. Leave optional integrations out of this list.
 
 ```java
 new RequiredPluginWatchdog(this, "FarmersDelight", "CraftEngine", "YourOtherDependency");

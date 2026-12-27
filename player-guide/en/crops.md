@@ -34,7 +34,7 @@ Cutting a wild plant on a cutting board with a knife is the most rewarding way t
 - **Wild potatoes** → 1 potato + a 50% chance of 2 purple dye
 - **Wild beetroots** → 1 beetroot seeds + 1 red dye
 
-Default wild plants use a small horizontal model offset on CE 26.10 snapshots that support it. Both rice segments stay aligned; older CE versions render them centered. New generation rules affect newly generated areas and do not fill existing chunks.
+The default wild plant models are centered on their blocks. The pack no longer uses the random horizontal offset from CE 26.10. New generation rules affect newly generated areas and do not fill existing chunks.
 
 ---
 

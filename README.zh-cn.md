@@ -17,7 +17,7 @@ FarmersDelight 是基于 CraftEngine 的 Farmer's Delight Paper/Folia 移植插�
 
 - Paper 或 Folia 1.21.5 及以上
 - Java 21（MC 1.21.x）；Java 25（MC 26.x）
-- 与服务端版本匹配的 CraftEngine；26.8.2、26.9、26.9.1 已核对链接兼容，详见[环境要求](server-guide/zh-cn/requirements.md)
+- 与服务端版本匹配的 CraftEngine 26.8.2 及以上，已核对的版本见[环境要求](server-guide/zh-cn/requirements.md)
 
 安装步骤见[安装](server-guide/zh-cn/install.md)。
 
