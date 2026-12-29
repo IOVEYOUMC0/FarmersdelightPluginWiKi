@@ -163,8 +163,8 @@ public boolean fill(Player player, ViewableRecipe recipe) {
         return false;
     }
     List<ItemStack> slots = new ArrayList<>();
-    for (ItemStack content : player.getInventory().getContents()) {
-        if (content != null) {
+    for (ItemStack content : player.getInventory().getStorageContents()) {
+        if (content != null && !content.isEmpty()) {
             slots.add(content);
         }
     }
@@ -174,8 +174,9 @@ public boolean fill(Player player, ViewableRecipe recipe) {
             false, // exactSlots=false: extra, unrelated inventory items are allowed
             (slot, ingredient) -> FarmersDelightItems.matchesId(slot, FarmersDelightItems.idOf(ingredient)),
             ItemStack::getAmount);
-    return canFill;
-    // A real filler would now remove one matching item per ingredient and place it into the station.
+    player.sendMessage(AddonLang.component(canFill
+            ? "fdaddon.example_recipe.ready" : "fdaddon.example_recipe.missing"));
+    return false; // Nothing moved. Report FILLED only after a committed transfer.
 }
 ```
 

@@ -27,7 +27,7 @@ What this build is tested against, what it integrates with, and what it delibera
 | MMOItems, ItemsAdder, Nexo, Oraxen | FD ← them | external item sources via CraftEngine `ItemSource`; add the provider name to `external-item-sources` to recognize held items | supported |
 | WorldGuard | FD → it | master `farmersdelight-use` flag plus one flag per station; addons can register their own flag | supported |
 | other land/claim plugins (GriefPrevention, Lands, Towny, Residence, …) | FD ← CE | checks run through CraftEngine's bundled AntiGriefLib provider, so station use and harvesting respect claims | supported |
-| Kaleidoscope Cookery | FD ← it | right-clicking a cooking pot with a recorded recipe item fills the pot; CE-pack `c:` tag members are bridged into FD's tag registry | supported (auto-fill only; no recipe or knife registration into Kaleidoscope) |
+| Kaleidoscope Cookery | Both ways | Recipe auto-fill, imported tags, shared knives, heat from lit stoves and stockpot fallback | [Individual settings](first-config.md#kaleidoscope-cookery-recipe-auto-fill). Stockpots need the matching event |
 | Brewin' And Chewin', End's Delight, Crabber's Delight, Barbeque's Delight | FD ← addons | addon content and stations through the FD api | supported (each addon is a separate plugin) |
 | VillagersDelight | standalone | farmer villagers plant/harvest CraftEngine crops, social food sharing | supported (not required) |
 

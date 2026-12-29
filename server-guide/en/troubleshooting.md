@@ -15,18 +15,9 @@ log file.
 
 ### Console / log language
 
-The language of FarmersDelight's own log lines is controlled by `language:` in `config.yml`:
+Set `language: zh_cn` or `language: en_us` in `plugins/FarmersDelight/config.yml` for logs and the console. If empty or unavailable, FD tries the CraftEngine locale, the JVM locale, then `zh_cn` or another available language. Player menus and chat prefer the player's client language.
 
-- **empty (`language: ''`)** — follows the JVM / system language;
-- **`en_us` or `zh_cn`** — forces that language.
-
-This governs **logs, console output and any text with no player context**. Individual players still get GUIs
-and chat in their own client language regardless of this setting.
-
-Resolution is graceful: if the configured language is not installed, FarmersDelight falls back to the
-CraftEngine/JVM locale, then to a loaded fallback language, logging which fallback it used. On startup it also
-merges any **new** language keys a plugin update introduced into your existing `lang/*.yml`, so your files stay
-complete across upgrades. The bundled language files live in `plugins/FarmersDelight/lang/`.
+After editing `language`, use `/fd reload all`. Running `/fd reload lang` alone uses the setting already in memory. If you only changed translations in `plugins/FarmersDelight/lang/*.yml`, use `/fd reload lang` and reopen the menu. Startup fills missing translation keys.
 
 ### Debug logging
 
@@ -114,9 +105,12 @@ Use `/fd debugtools test handheld 200 200` for simulated computation load: count
 
 | You changed… | Run |
 | --- | --- |
-| `config.yml` values | `/fd reload config` |
-| `gui.yml` layout | `/fd reload gui` |
-| Both, plus recipes/lang | `/fd reload all` |
+| Gameplay switches, buffs, trades, straw advancement or stats | `/fd reload config` |
+| Layouts in `gui.yml` or translations in `lang/*.yml` | `/fd reload gui` or `/fd reload lang` respectively |
+| `language` in `config.yml` | `/fd reload all` |
+| Pot and board recipes or special recipe cards | `/fd reload recipes` |
+| FD matching in `common-tags.yml` | `/fd reload tags` |
+| Vanilla registry tags, enchantments or damage types | Full restart. See [configuration files](first-config.md#which-file-to-edit) |
 | CraftEngine resources — models/textures (needs a pack rebuild) | `/ce reload all` (or `/ce reload pack`) |
 | CraftEngine config only — blocks/items/recipes, no pack rebuild | `/ce reload` |
 | Anything that needs a clean class load | `/stop`, then start the server |

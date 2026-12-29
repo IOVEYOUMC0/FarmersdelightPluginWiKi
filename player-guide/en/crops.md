@@ -90,7 +90,7 @@ Rice is a **water crop** grown in two stacked halves, and is harvested with a kn
 
 **Planting item:** `farmersdelight:rice` (a harvested `farmersdelight:rice_panicle` also plants rice).
 
-**Where it grows:** rice must be planted on dirt-type blocks or a grass block **that is submerged in / touching water** — treat it like sugar cane's water requirement. It grows in fairly dim light (light level 6 or higher).
+**Where it grows** — Place **one layer of source water** over dirt or a grass block, then plant the rice in that water. Flowing water and water beside the soil do not work. Leave one block clear above the plant for the panicle. Rice needs a light level of at least 6 to grow.
 
 **Maturing:** the lower stalk grows through its stages (age 0–4); once it reaches its supporting stage it sends up a second block of **rice panicles** on top, which then ripen (age 0–3). Bone meal helps it along.
 
@@ -129,3 +129,13 @@ Two materials underpin much of the pack's farming and crafting:
   - or breaking **short grass, tall grass, or fully grown wheat with a knife** (grass has a 20% chance per break; mature wheat always drops straw).
 
 Straw feeds directly into [Rope](rope.md) (2 straw → 4 rope) and [Organic Compost](soil.md#organic-compost).
+
+## Inspecting crops
+
+Empty your main hand, look at a crop and run `/fd info`. The default reach is five blocks. If the server enables tool inspections, hold the configured tool (a stick by default) in your main hand and sneak-right-click the crop. A successful inspection leaves the tool and crop intact. Land protection rules still apply.
+
+- Check the growth stage and harvest readiness together. A fully grown rice stalk can have an unripe panicle. When the upper half of the same plant is present, inspecting the stalk also shows the panicle's stage.
+- Check the supporting block and the light needed for growth. Tall crops show examples of suitable soil when available. Tomatoes report rope support above the vine. Bone meal use depends on the growth stage and climbing conditions.
+- Seasonal crops list natural growth rates by season. A `▸` marks the current season. If natural growth pauses, bone meal still follows the crop's own rules. If the current season is unavailable, the base rate applies.
+
+Random ticks make the exact time to maturity unpredictable. See [station status](cooking-pot.md#checking-station-status) for cooking progress.

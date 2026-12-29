@@ -23,6 +23,50 @@ Every FD command requires `farmersdelight.command`, granted to everyone by defau
 | Maintenance | `/fd reload [target]`, `/fd cleanup` | `farmersdelight.admin` |
 | Test tools | `/fd debugtools …` | `farmersdelight.admin`, debug build only |
 
+### Food, inspection and recipe shortcuts
+
+These actions are for players in game. The new permissions default to everyone. **Direct access** in the table requires both `farmersdelight.command.recipe` and `farmersdelight.command.recipe.view`. All commands also require the root permission. Switching a module off hides its commands, help and tab completions.
+
+| Action | Additional permission | Required switch and default |
+| --- | --- | --- |
+| `/fd info` | `farmersdelight.command.info` | Enable `food-information.enabled` or `station-inspection.enabled` |
+| `/fd collection` | `farmersdelight.command.collection` | `food-collection.enabled` off |
+| `/fd effects [effectId]` | `farmersdelight.command.effects` | `food-effects-browser.enabled` on |
+| `/fd recipe effect <effectId>` | `farmersdelight.command.recipe` and `farmersdelight.command.effects` | `food-effects-browser.enabled` on |
+| `/fd recipe view <type> <recipeId>` | Direct access | Independent of sharing |
+| `/fd recipe share <type> <recipeId> [player]`, `/fd recipe share on`, `/fd recipe share off` | Direct access and `farmersdelight.command.recipe.share` | `recipe-sharing.enabled` on |
+| `/fd recipe save <type> <recipeId>` | Direct access | `recipe-favorites.enabled` off, pot and board only |
+| `/fd recipe plan <type> <recipeId> [amount]` | Direct access and `farmersdelight.command.recipe.plan` | `recipe-planner.enabled` off |
+| `/fd track` and its subcommands | Direct access and `farmersdelight.command.track` | `recipe-tracking.enabled` off |
+| Sneak and right-click a crop with the configured main-hand tool | `farmersdelight.use.crop_inspection`, no command permission required | `crop-inspection.enabled` off |
+
+`/fd info` checks the main hand first. With an empty hand or with `food-information.enabled` off, aim at a supported crop or a station with `station-inspection.enabled` on. Stations also check interaction permissions and land protection. See [station and crop inspection](first-config.md#station-and-crop-inspection) for tool, range and visibility settings.
+
+Run `/fd effects farmersdelight:comfort` to find foods that provide Comfort. Players can browse `/fd effects`. Administrators grant buffs using `/fd buff give`. The collection supports the following filters.
+
+```text
+/fd collection all
+/fd collection eaten
+/fd collection uneaten
+/fd collection category <categoryId>
+/fd collection addon <namespace>
+/fd collection effect <effectId>
+/fd collection search <name or item ID>
+```
+
+Omit the filter to resume browsing during the same login session. `eaten` and `uneaten` require `food-collection.track-consumption`. A short category ID uses the `farmersdelight:` namespace. The addon filter uses the item namespace. Search matches IDs, registered names and available Chinese and English display names. It accepts spaces and up to 96 characters and works independently of `recipe-search.enabled`.
+
+Use `pot`, `board` or a full addon type ID and press Tab for available unlocked recipes. Omit the recipient to preview your card privately and copy the direct command. Specifying a visible online player sends the card to just that player. Use `share off` to mute incoming shares and `share on` to resume. Delivery and clicks recheck access and discovery. Sharing grants no unlocks. Running `save` again keeps a recipe in favorites.
+
+```text
+/fd track <type> <recipeId>
+/fd track amount <count>
+/fd track show
+/fd track clear
+```
+
+Each player tracks one recipe. Both `/fd track` and `show` open the list. Use `clear` to remove the goal. Planning and tracking use the number of finished items, starting at one with a default maximum of 64. Tracking an expanded route also requires the planner and its permission. See [player controls](../../player-guide/en/food.md) and [placeholders and settings](first-config.md#ingredient-tracking-and-planning).
+
 ## Reporting a problem
 
 1. Run `/fd version`. Players see the plugin version and channel. Admins also see the build number, short commit, API revision, Minecraft, server software, Java, installed CraftEngine version and minimum CraftEngine requirement (`26.8.2` for this build).

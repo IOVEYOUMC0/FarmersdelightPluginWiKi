@@ -100,6 +100,7 @@ public interface ViewableRecipe {
     default Map<String, List<ItemStack>> displaySlots();     // Map.of()
     default Map<String, JumpTarget> jumpTargets();           // Map.of()
     default boolean craftableBy(Player player);              // true
+    default boolean deterministicPlanning();                 // false
 }
 ```
 
@@ -115,6 +116,20 @@ per-player discovery save key. **No spaces, and renaming it orphans unlocks.**
 dropped, so give the layout enough ingredient cells.
 
 `result()` goes into the **first** `result` slot. A `null` or air result renders as `Material.PAPER`.
+
+### deterministicPlanning()
+
+Check `FarmersDelightApi.get().hasFeature("recipe-planning")`. Override this method on a `ViewableRecipe` only if `inputs()` lists every fixed consumed item and quantity, and `result()` gives the guaranteed output and quantity per batch.
+
+```java
+@Override public boolean deterministicPlanning() { return true; }
+```
+
+The default allows an estimate based on visible inputs. Estimates never trigger a ready message or supply an intermediate product. Keep this default for hidden costs, random yields, reusable tools or tag placeholders. Refresh the recipe result index after edits. FD resolves the current recipe on the player's thread and sends only quantities and matching results to the background calculation.
+
+For partial inventory assignment use `new IngredientMatching.Amounts(stock, candidates)`. Pass one quantity per source slot and one distinct, preference-ordered list of accepted slot indices per demand. `take(row, count)` returns the additional amount assigned. Later demands can move earlier allocations between slots while preserving the totals. `reserve(row)` locks one unit and returns its source slot or `-1` when unavailable. Use one instance per calculation with up to 128 sources and 1024 demands.
+
+After processing all requests, call `assigned(row, slot)` to read the quantity allocated to a demand from a source slot. Both indices start at zero. This read-only count excludes units locked by `reserve`. Read it again after any further `take` or `reserve` calls, since those may move units between slots.
 
 ### infoLines(Player viewer)
 

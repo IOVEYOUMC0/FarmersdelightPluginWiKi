@@ -74,6 +74,8 @@ public final class NoSpectatorCondition implements RecipeCondition {
 RecipeConditions.register(new NoSpectatorCondition());
 ```
 
+The cutting board checks conditions for manual cuts and dispenser cuts. Dispenser context has a null player. A failed condition leaves the input untouched. If every rolled output is refused, the input is restored. Partial delivery or an uncertain result precludes a full refund. Review outstanding items before manual compensation.
+
 Scope a global condition to your own recipes with `context.recipeType()` / `context.recipeId()`.
 Override `appliesTo(recipeType, recipeId)` to skip unrelated recipes; the default applies to every
 FD recipe path. Conditions are additive in this revision; they do not replace CraftEngine matchers

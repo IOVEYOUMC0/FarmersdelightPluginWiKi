@@ -6,14 +6,16 @@ A cooking pot makes four servings of beef stew. A player takes two and a hopper 
 
 ## Enable collection
 
-Collection is off by default. Set these values in `plugins/FarmersDelight/statistics.yml`, save the file and run `/fd reload config`. Both `/fd reload` and `/fd reload all` also read this file.
+Full gameplay statistics are off by default. Set these values in `plugins/FarmersDelight/statistics.yml`, save the file and run `/fd reload config`. Both `/fd reload` and `/fd reload all` also read this file.
 
 ```yaml
 enabled: true
 flush-interval-seconds: 30
 ```
 
-Counts start when you enable collection. Set `enabled: false` and reload to pause. Re-enabling resumes from the saved totals. Actions during the pause stay uncounted. [Runtime stats and profiling](commands.md) and bStats work independently.
+Full statistics start when enabled. Set `enabled: false` and reload to pause. Re-enabling resumes from the saved totals without backfilling missed actions. [Runtime stats and profiling](commands.md) and bStats work independently.
+
+For tasting history alone, leave this file disabled. Enable `food-collection.enabled` in `config.yml` and keep `food-collection.track-consumption: true`. The [food collection](first-config.md#food-information-collection-and-effects) still records tastings in the same database.
 
 ## Scoreboards and HUDs
 

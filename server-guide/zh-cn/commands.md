@@ -23,6 +23,50 @@
 | 维护 | `/fd reload [目标]`、`/fd cleanup` | `farmersdelight.admin` |
 | 测试工具 | `/fd debugtools …` | `farmersdelight.admin`，仅调试构建 |
 
+### 食物、检查和配方快捷操作
+
+以下操作供游戏内玩家使用，新增权限默认对普通玩家开放。表中的「直接查看」指同时拥有 `farmersdelight.command.recipe` 和 `farmersdelight.command.recipe.view`。所有指令还要有根权限。模块关闭后，相应的指令、帮助和补全入口随之隐藏。
+
+| 操作 | 额外权限 | 所需开关及默认值 |
+| --- | --- | --- |
+| `/fd info` | `farmersdelight.command.info` | 开启 `food-information.enabled` 或 `station-inspection.enabled` |
+| `/fd collection` | `farmersdelight.command.collection` | `food-collection.enabled` 关闭 |
+| `/fd effects [效果ID]` | `farmersdelight.command.effects` | `food-effects-browser.enabled` 开启 |
+| `/fd recipe effect <效果ID>` | `farmersdelight.command.recipe` 和 `farmersdelight.command.effects` | `food-effects-browser.enabled` 开启 |
+| `/fd recipe view <类型> <配方ID>` | 直接查看 | 独立于分享开关 |
+| `/fd recipe share <类型> <配方ID> [玩家]`、`/fd recipe share on`、`/fd recipe share off` | 直接查看和 `farmersdelight.command.recipe.share` | `recipe-sharing.enabled` 开启 |
+| `/fd recipe save <类型> <配方ID>` | 直接查看 | `recipe-favorites.enabled` 关闭，仅厨锅和砧板 |
+| `/fd recipe plan <类型> <配方ID> [成品数]` | 直接查看和 `farmersdelight.command.recipe.plan` | `recipe-planner.enabled` 关闭 |
+| `/fd track` 及其子命令 | 直接查看和 `farmersdelight.command.track` | `recipe-tracking.enabled` 关闭 |
+| 主手拿指定工具潜行右键作物 | `farmersdelight.use.crop_inspection`，无需指令权限 | `crop-inspection.enabled` 关闭 |
+
+`/fd info` 优先查询主手物品。空手或关闭 `food-information.enabled` 时，准星可检查受支持的作物和已开启 `station-inspection.enabled` 的工作站。工作站另查交互权限和领地保护。作物工具、距离和可见范围见[首要配置项](first-config.md#工作站与作物检查)。
+
+`/fd effects farmersdelight:comfort` 查询提供舒适效果的食物。`/fd effects` 是玩家图鉴，管理员发放效果使用 `/fd buff give`。食物图鉴可用以下筛选。
+
+```text
+/fd collection all
+/fd collection eaten
+/fd collection uneaten
+/fd collection category <分类ID>
+/fd collection addon <命名空间>
+/fd collection effect <效果ID>
+/fd collection search <名称或物品ID>
+```
+
+省略筛选会恢复本次在线期间的浏览状态。`eaten` 与 `uneaten` 需要 `food-collection.track-consumption`。分类短名默认使用 `farmersdelight:` 前缀。`addon` 使用物品命名空间。搜索匹配 ID、登记名称和可解析的中英文显示名，支持空格，最多 96 个字符。此搜索独立于 `recipe-search.enabled`。
+
+使用 `pot`、`board` 或附属的完整工作站类型 ID，通过 Tab 选择已解锁的配方。省略分享对象只向自己显示预览，可复制直接查看指令。指定玩家只发给一位可见的在线玩家。`share off` 拒收，`share on` 恢复接收。接收及点击时重新检查权限和解锁，分享不会授予配方。`save` 对已收藏的配方保留收藏状态。
+
+```text
+/fd track <类型> <配方ID>
+/fd track amount <成品数>
+/fd track show
+/fd track clear
+```
+
+每人追踪一个配方。`/fd track` 与 `show` 都打开清单，`clear` 清除目标。规划和追踪按成品数量计算，默认 1 份，上限默认 64。追踪展开路线还需开启规划并保留规划权限。详见[规划操作](../../player-guide/zh-cn/food.md#规划材料与追踪配方)和[占位符及设置](first-config.md#材料追踪与多级规划)。
+
 ## 反馈问题时先查版本
 
 1. 输入 `/fd version`。普通玩家能看到插件版本和发布渠道。管理员还能看到构建编号、提交短码、API 修订号、Minecraft、服务端、Java、实际 CraftEngine 版本和最低要求（本构建为 `26.8.2`）。

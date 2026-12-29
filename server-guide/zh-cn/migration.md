@@ -10,6 +10,14 @@ icon: arrows-rotate
 讲的是操作层面的规则；方块层面的细节（旧版 canvas_rug、`boost-chance` 默认值、番茄藤和炉灶灼烧的改动）见
 [方块行为配置](block-behaviors.md)。
 
+## 附属升级与交付核账
+
+当前开发版 BrewinAndChewin 和 BarbequesDelight 要求 FD 提供 `item-delivery-archive` 能力。升级前查看[能力对照表](../../api-docs/zh-cn/farmersdelight-api.md)，备份世界与插件数据，停服后更换配套 JAR，再完整启动。
+
+酒桶降容时保留已有液量及其经验份额，超容时先取出多余液体。固体发酵需要布局中的 `O` 输出槽。液罐数据损坏可能锁定原始记录，修复前先备份。旧液罐缺少 `xp_amount` 时按全部液体携带经验处理。
+
+容器掉落被拒或部分交付后，检查 `plugins/FarmersDelight/station-drop-recovery/`。归档可能包含结果未决的物品，补偿前逐笔核对玩家库存、工作站与实际落物。不要自动重放归档或全额退还已经部分交付的批次。
+
 ## 从模组过来
 
 这是一个**移植**，不是模组。预期玩法与 Farmer's Delight 一致，但你服务器上存在的只有这些 CraftEngine 配置实际提供的
@@ -42,11 +50,13 @@ icon: arrows-rotate
 所以插件更新后你**不需要**手动迁移 `config.yml`——你调过的值都活着，新设置以默认值出现，死键被清掉。（这过程中若备份失败，
 会记录到日志里，而不是中止更新。）
 
-村民与流浪商人交易现已放入 `world-data.yml`，稻草掉落规则的启用白名单现已放入 `drops.yml`，砧板的逐物品 / 逐标签显示表
+村民与流浪商人交易位于 `world-data.yml`，用刀收割触发草秆进度的规则位于 `drops.yml`，砧板的逐物品 / 逐标签显示表
 现已放入 `display-overrides.yml`（`items` / `tags`）。只要旧版 `config.yml` 仍含有 `world-data:`、`drops:`、
 `cutting-board.display-overrides` 或 `cutting-board.display-tag-overrides` 段，对应段就会自动移入对应文件。
 `config.yml` 内被改名的设置（各工作站的 `hopper-interactions` 子开关改为 `allow-hopper`；`performance.*` 归入
 `warnings` / `budgets` / `proxy-display` 三组）会就地重写。移动前相关文件都会备份；之后请编辑独立文件。
+
+检查旧 `drops.yml` 的 `straw` 段。Paper 会忽略冒号后留空的规则。要启用的条目应保留空映射，如 `short_grass: {}`。已删条目无需恢复，禁用时请删除整行。保存后执行 `/fd reload config`。参见[草秆进度配置](first-config.md#工作站草秆与交易)。
 
 **小刀的生物额外掉落已从 `drops.yml` 迁入 CraftEngine 资源包**（`vanilla_loots.yml` 里的
 `farmersdelight:*_from_*` 条目），因为它在包里能和其余掉落一起被 CE 直接解析、也方便照格式增删。

@@ -46,15 +46,15 @@ default void restoreState(Player player)           { }
 * **等级通常从 1 开始。** `1` 对应药水 amplifier 0。变化事件把 `0` 视为未生效。狂醉等叠层效果在零层时仍可处于激活状态。周身粒子会检查 `isActive(player)`，并可能把等级 `0` 传给颜色和概率方法。
 * **所有操作必须幂等。** 对没有该 buff 的玩家调 `remove()` 是空操作；`isActive()` 在首次授予前和移除后都返回 `false`。
 * **`apply()` 的返回值表示是否真的授予成功。** 默认的 `false` 意味着"这个 buff 无法通过程序授予"， `/fd buff give` 会据此回报给管理员。想让管理指令对你的 buff 生效，就实现它。
-* **`restoreState()` 必须是补空式的。** FarmersDelight 在玩家进服时会调用两次（见[持久化](buffs.md#持久化)），所以当 buff 已经生效时它必须原样返回、什么都不动。模板的实现第一行就是这个守卫。
-* **`saveState()` 在 buff 未生效时要清掉自己的键**，否则玩家 PDC 里会留下过期条目，下一次进服又被还原回来。
+* **`restoreState()` 必须是补空式的。** FarmersDelight 在玩家进服后可能重试（见[持久化](buffs.md#持久化)），所以当 buff 已经生效时它必须原样返回、什么都不动。模板的实现第一行就是这个守卫。
+* 主动清除或确认过期时清理自己的 PDC 键。**缺少会话状态不能证明效果已过期**，尚未恢复或已解绑时跳过保存。
 
 在玩家所属线程上修改并同步状态。外部占位符插件可能在其他线程读取单个 Buff 的数据，因此读取方法要轻量且支持并发。
 
 持久化时请存**剩余秒数**，绝不要存绝对 tick 或时间戳，这样重启才不会把时长凭空拉长或清零。下面是模板中 `ExampleCustomBuff` 的精简版：
 
 ```java
-public final class ExampleCustomBuff implements CustomBuff {
+public final class ExampleCustomBuff implements CustomBuff, org.bukkit.event.Listener {
 
     public static final String ID = "myaddon:example_buff";
 
@@ -63,7 +63,8 @@ public final class ExampleCustomBuff implements CustomBuff {
     private static final NamespacedKey PDC_REMAINING =
             Objects.requireNonNull(NamespacedKey.fromString("myaddon:example_buff_remaining"));
 
-    private record State(int level, long expiryEpochSeconds) { }
+    private record State(java.lang.ref.WeakReference<Player> session, int level, long expiryEpochSeconds) {
+    }
 
     private final Map<UUID, State> states = new ConcurrentHashMap<>();
 
@@ -77,7 +78,7 @@ public final class ExampleCustomBuff implements CustomBuff {
         if (player == null || level <= 0 || durationSeconds <= 0) {
             return false;
         }
-        states.put(player.getUniqueId(), new State(level, nowSeconds() + durationSeconds));
+        states.put(player.getUniqueId(), new State(new java.lang.ref.WeakReference<>(player), level, nowSeconds() + durationSeconds));
         return true;
     }
 
@@ -88,18 +89,35 @@ public final class ExampleCustomBuff implements CustomBuff {
 
     @Override
     public void remove(Player player) {
-        states.remove(player.getUniqueId());
+        detach(player);
+        player.getPersistentDataContainer().remove(PDC_LEVEL);
+        player.getPersistentDataContainer().remove(PDC_REMAINING);
+    }
+
+    private State state(Player player) {
+        State state = states.get(player.getUniqueId());
+        return state != null && state.session().get() == player ? state : null;
+    }
+
+    private void detach(Player player) {
+        State state = state(player);
+        if (state != null) states.remove(player.getUniqueId(), state);
+    }
+
+    @org.bukkit.event.EventHandler(priority = org.bukkit.event.EventPriority.MONITOR)
+    public void onQuit(org.bukkit.event.player.PlayerQuitEvent event) {
+        detach(event.getPlayer());
     }
 
     @Override
     public int level(Player player) {
-        State state = states.get(player.getUniqueId());
+        State state = state(player);
         return state != null && state.expiryEpochSeconds() > nowSeconds() ? state.level() : 0;
     }
 
     @Override
     public int remainingSeconds(Player player) {
-        State state = states.get(player.getUniqueId());
+        State state = state(player);
         if (state == null) {
             return 0;
         }
@@ -114,6 +132,7 @@ public final class ExampleCustomBuff implements CustomBuff {
 
     @Override
     public void saveState(Player player) {
+        if (state(player) == null) return;
         PersistentDataContainer pdc = player.getPersistentDataContainer();
         int remaining = remainingSeconds(player);
         if (remaining <= 0) {
@@ -128,7 +147,7 @@ public final class ExampleCustomBuff implements CustomBuff {
     @Override
     public void restoreState(Player player) {
         if (isActive(player)) {
-            return; // 补空式：绝不覆盖已经存在的状态
+            return; // gap-filling: never overwrite a state already present (e.g. from a data-sync plugin)
         }
         PersistentDataContainer pdc = player.getPersistentDataContainer();
         Integer level = pdc.get(PDC_LEVEL, PersistentDataType.INTEGER);
@@ -195,6 +214,7 @@ public final class MyAddon extends JavaPlugin {
             return;
         }
         CustomBuffRegistry.register(exampleBuff);
+        getServer().getPluginManager().registerEvents(exampleBuff, this);
     }
 
     @Override
@@ -262,26 +282,16 @@ FarmersDelight 以 `MONITOR` 优先级、`ignoreCancelled = true` 监听 `Player
 | 时机                                              | 执行内容                                      |
 | ----------------------------------------------- | ----------------------------------------- |
 | `PlayerJoinEvent`（`MONITOR`）                    | `restoreAll(player)`                      |
-| `buff-config.yml` 的 `persistence.restore-retry-delay-ticks` 之后 | 若玩家仍在线，在其实体调度器上再执行一次 `restoreAll(player)` |
+| `buff-config.yml` 的 `persistence.restore-retry-delay-ticks` 之后 | 同一在线会话在玩家实体调度器上仅补仍缺失的效果 |
 | `PlayerQuitEvent`（`LOWEST`）                     | `saveAll(player)`                         |
 | `PlayerQuitEvent`（`MONITOR`）                    | `forget(player)`                          |
 | FarmersDelight 关闭时                              | 在注销 buff 之前对所有在线玩家执行 `saveAll`            |
 
-重试是为整档同步类插件（HuskSync、MySQLPlayerDataBridge 等）准备的：它们会在玩家进服**之后**一小会儿才把 同步来的 PDC 写上去。默认 40 tick，设为 `0` 即关闭重试。这也正是 `restoreState` 必须补空式的原因——第二次调用 是无条件发生的。
+重试是为整档同步类插件（HuskSync、MySQLPlayerDataBridge 等）准备的：它们会在玩家进服**之后**一小会儿才把 同步来的 PDC 写上去。默认 40 tick，设为 `0` 即关闭重试。首次已恢复、当前已生效或经注册表主动清除、施加的效果不会再补。死亡、退出或重新登录会使旧重试失效。
 
 退服保存放在 `LOWEST`，好让你的 PDC 写入发生在同步插件给玩家做快照之前。由于状态就存在玩家 PDC 里，这样 持久化的 buff 能免费搭上整档同步、跨群组服务器带走。
 
-Brewin' And Chewin' 还在自己的 `onDisable` 里对所有在线玩家额外调了一次 `saveAll`，位置在停掉那些持有实时数值 的 manager 之前。运行期热卸载（插件管理器、看门狗级联）不会触发退服事件，没有这一段的话在线玩家的状态就全丢了。 如果你的 buff 值得持久化，照抄这个写法：
-
-```java
-for (Player player : getServer().getOnlinePlayers()) {
-    try {
-        CustomBuffRegistry.saveAll(player);
-    } catch (Throwable ignored) {
-        // 逐玩家隔离；级联关闭时 FarmersDelight 可能已经停了
-    }
-}
-```
+运行期停用未必触发退出事件。Brewin' And Chewin' 在释放管理器之前只保存本附属的效果实例。附属停用时调用 `saveAll` 会连带保存其他附属的状态。Folia 上只在玩家属主线程直接保存，否则用仍启用的依赖向玩家实体调度，处理拒派、退役和超时，阻止迟到回调并记录未完成的保存。不要在区域线程等待其他区域。总开关关闭时保留未恢复的 PDC 数据。
 
 ### 变化事件
 
@@ -553,7 +563,7 @@ FarmersDelight `buff-config.yml` 里的 `enabled` 会在每次加载和重载时
 * FarmersDelight 停止效果计时、20 tick 同步任务和周身粒子。
 * 所有 `BuffBossbar` 调用都是空操作。
 
-`saveAll` 被拦是因为：关掉系统会清空实时状态，若不拦截，玩家下次退服时就会把这份"空"写进存档、永久毁掉他 原有的 buff。跳过这次写入，已存档的数据原样保留，等系统重新打开即可复用。
+`saveAll` 被拦是因为：关掉系统会清除内置实时效果并跳过附属恢复，若不拦截，玩家下次退服时就会把这份"空"写进存档、永久毁掉他 原有的 buff。跳过这次写入，已存档的数据原样保留，等系统重新打开即可复用。
 
 用 `isSystemEnabled()` 可以整段跳过你自己的每 tick 开销：
 

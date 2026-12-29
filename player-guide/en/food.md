@@ -23,10 +23,12 @@ meal refills a lot of both. For example:
 
 | Food | Nutrition | Saturation |
 |------|-----------|------------|
-| `farmersdelight:tomato` | 1 | 0.6 |
-| `farmersdelight:fried_egg` | 4 | 3.2 |
+| `farmersdelight:tomato` | 1 | 1 |
+| `farmersdelight:fried_egg` | 4 | 3.5 |
 | `farmersdelight:hamburger` | 11 | 17.6 |
-| `farmersdelight:beef_stew` | 12 | 19.2 |
+| `farmersdelight:beef_stew` | 12 | 16 |
+
+These amounts come from the bundled food definitions before the hunger and saturation caps. Check `/fd info` for server-specific values.
 
 Most foods can only be eaten when your hunger bar is not full, exactly like vanilla. A few
 are marked "can always eat" and go down even on a full bar — for example
@@ -37,15 +39,15 @@ are marked "can always eat" and go down even on a full bar — for example
 ### Raw crops and ingredients
 
 The plants you grow or gather, eaten straight or used in recipes. Low nutrition on their
-own — they shine once cooked. Examples: `farmersdelight:cabbage` (2 / 1.6),
-`farmersdelight:tomato` (1 / 0.6), `farmersdelight:onion` (2 / 1.6), plus `rice`,
+own — they shine once cooked. Examples: `farmersdelight:cabbage` (4 / 2),
+`farmersdelight:tomato` (1 / 1), `farmersdelight:onion` (2 / 1), plus `rice`,
 `rice_panicle` and the seed items.
 
 ### Knife cuts
 
 Cutting animal food or produce on a **cutting board** with a knife splits it into smaller
 portions — you get more meals out of one drop, at a lower value per piece. Examples:
-`farmersdelight:minced_beef` (2 / 1.2), `farmersdelight:chicken_cuts` (1 / 0.6),
+`farmersdelight:minced_beef` (2 / 1.2), `farmersdelight:chicken_cuts` (1 / 0.3),
 `farmersdelight:bacon` (2 / 1.2), `farmersdelight:cod_slice` (1 / 0.2),
 `farmersdelight:salmon_slice`, `farmersdelight:mutton_chops`, `farmersdelight:cabbage_leaf`.
 
@@ -58,7 +60,7 @@ Cuts cooked in a furnace, smoker, campfire or the **skillet** become filling sta
 `farmersdelight:cooked_bacon` (4 / 6.4), `farmersdelight:beef_patty` (4 / 6.4),
 `farmersdelight:cooked_chicken_cuts` (3 / 3.6), `farmersdelight:cooked_cod_slice`,
 `farmersdelight:cooked_salmon_slice`, `farmersdelight:cooked_mutton_chops`,
-`farmersdelight:fried_egg` (4 / 3.2). Ham is a knife drop from pigs and hoglins:
+`farmersdelight:fried_egg` (4 / 3.5). Ham is a knife drop from pigs and hoglins:
 `farmersdelight:ham` (5 / 3) cooks into `farmersdelight:smoked_ham` (10 / 16).
 
 ### Handhelds and sandwiches
@@ -75,22 +77,22 @@ Fast, high-value meals assembled at a crafting table — good travel food.
 The heart of the mod, made in the **cooking pot** and served in a bowl (the bowl is
 returned to you when eaten). These are the most filling foods in the game and most of them
 grant the **Nourishment** effect — see the [Effects](effects.md) page. Examples:
-`farmersdelight:beef_stew` (12 / 19.2), `farmersdelight:vegetable_soup` (12 / 19.2),
-`farmersdelight:noodle_soup` (14 / 21), `farmersdelight:mushroom_rice`,
-`farmersdelight:cooked_rice` (6 / 4.8).
+`farmersdelight:beef_stew` (12 / 16), `farmersdelight:vegetable_soup` (12 / 16),
+`farmersdelight:noodle_soup` (14 / 20), `farmersdelight:mushroom_rice`,
+`farmersdelight:cooked_rice` (6 / 5).
 
 ### Salads
 
-Bowl meals with a bonus effect. `farmersdelight:mixed_salad` and
-`farmersdelight:fruit_salad` (both 6 / 7.2) give a short burst of Regeneration.
+`farmersdelight:mixed_salad` and
+`farmersdelight:fruit_salad` each restore 8 hunger and 10 saturation.
 `farmersdelight:nether_salad` (5 / 4) is edible but has a chance to give Nausea.
 
 ### Sweets and baked goods
 
 Pies, cakes and cookies. `farmersdelight:sweet_berry_cookie` and
 `farmersdelight:honey_cookie` (both 2 / 0.4, crafted 8 at a time),
-`farmersdelight:cake_slice` (2 / 0.4, gives a short Speed boost),
-`farmersdelight:pie_crust` (2 / 0.8, the base for pies).
+`farmersdelight:cake_slice` (3 / 3, gives a short Speed boost),
+`farmersdelight:pie_crust` (2 / 1, the base for pies).
 
 ### Drinks
 
@@ -99,7 +101,7 @@ Bottled drinks, drunk like a potion, that stack to 16 and can always be consumed
 - `farmersdelight:apple_cider` — grants Absorption.
 - `farmersdelight:melon_juice` — instantly restores a little health.
 - `farmersdelight:hot_cocoa` — removes one randomly selected active harmful effect and keeps the others.
-- `farmersdelight:glow_berry_custard` — filling (7 / 8.4) and gives brief Glowing.
+- `farmersdelight:glow_berry_custard` restores 8 hunger and 9 saturation and gives brief Glowing.
 - `farmersdelight:milk_bottle` — a lighter milk. Removes one random status effect (see
   [Effects](effects.md)); leaves an empty glass bottle.
 
@@ -126,9 +128,9 @@ The feast blocks are:
 
 Pies are also placeable and are cut into slices: `farmersdelight:apple_pie`,
 `farmersdelight:sweet_berry_cheesecake`, `farmersdelight:chocolate_pie`, and the vanilla
-`minecraft:pumpkin_pie` (placeable while sneaking). A whole pie yields four slices; each
-slice (for example `farmersdelight:apple_pie_slice`) restores 3 / 1.8 and gives a brief
-Speed boost.
+`minecraft:pumpkin_pie` (placeable while sneaking). A whole pie yields four slices.
+`farmersdelight:apple_pie_slice` restores 5 / 5 and `farmersdelight:pumpkin_pie_slice`
+restores 3 / 2. Both grant a short Speed boost.
 
 Items that can be placed show a **Placeable** hint in their tooltip.
 
@@ -142,6 +144,52 @@ Items that can be placed show a **Placeable** hint in their tooltip.
 - **Kill for it** — a knife produces extra drops from animals, including ham from pigs.
 - **Trade for it** — farmer villagers and the wandering trader deal in the new crops and
   seeds.
+
+## Look up a food and keep a tasting record
+
+Hold an item in your main hand and run `/fd info`. Hover over the center item to check hunger, saturation, eating time, effects and leftover containers when known. Browse the available recipes below to see where the item comes from or how you can use it. The name tag lists known tags and the bundle shows examples of substitutes for specific recipes.
+
+Use `/fd effects` to browse by effect type. Run `/fd effects farmersdelight:nourishment` to find foods that give Nourishment, such as beef stew. `/fd recipe effect farmersdelight:nourishment` opens the same list. Use `/fd effects minecraft:absorption` to find apple cider and other foods that grant Absorption. A percentage is the chance per application. A conditional effect may depend on a script or your current state. Granting an effect and removing it have separate listings.
+
+If your server enables the collection, open it from the recipe menu or run `/fd collection`. It remembers your last page, filter and sort order for this session. Left-click a food to open an available recipe or right-click to inspect it. The hopper changes the sort order and the spyglass suggests a search command in chat.
+
+| Goal | Example |
+| --- | --- |
+| Reset filters | `/fd collection all` |
+| Find foods you have or have not tasted | `/fd collection eaten` or `/fd collection uneaten` |
+| Browse soups or a specific namespace | `/fd collection category soup` or `/fd collection addon farmersdelight` |
+| Filter by effect | `/fd collection effect minecraft:speed` |
+| Search IDs and indexed English or Chinese names | `/fd collection search beef stew` |
+
+Tasting a food does not unlock its recipe or bookmark it. Tasting filters and counts require recording to be enabled. If your history is unavailable, use the clock to try again later. Your progress only includes foods currently eligible for collection.
+
+## View and share recipes
+
+With an empty hand, aim at a station or crop and run `/fd info`. Pots report heat and container issues. Stoves and skillets show only dishes you placed. Vanilla previews work without the resource pack. Actual inventory items, pot outputs and blocks in the world still need the server pack to render correctly.
+
+Once you unlock beef stew, try `/fd recipe view pot beef_stew`. Click Share on the recipe or use `/fd recipe share pot beef_stew` to preview your card privately and copy the command. Click Send and add one online player's name. Both players need viewing and sharing permissions. The recipient must also unlock the recipe. Depending on server settings, the card lets you view, track or save it. Use `/fd recipe share off` to mute incoming shares across sessions and `/fd recipe share on` to resume.
+
+Tasting counts survive restarts. Filters, repeat fills and ingredient preferences last for your current session. The server can also save your tracking goal across restarts.
+
+## Plan ingredients and track a recipe
+
+Servers can enable these features independently. Open an unlocked recipe and select the book to plan ingredients or the compass to track a goal. For commands, use `pot`, `board` or an addon's full workstation ID as the type.
+
+| Action | Command |
+| --- | --- |
+| Plan a quantity of finished items, default 1 | `/fd recipe plan <type> <recipeId> [amount]` |
+| Set or replace your one active recipe | `/fd track <type> <recipeId>` |
+| Change the output quantity | `/fd track amount <count>` |
+| View the shopping list | `/fd track` or `/fd track show` |
+| Stop and clear the saved target | `/fd track clear` |
+
+Choose 1, 8, 16, 32 or 64 finished items, or adjust the count one at a time. If each batch makes three items, four items require two batches. The planner shows estimated surplus, known returns and tool uses. Serving containers are counted per portion. Returned items appear separately.
+
+Compatible steps can share the same knife's remaining durability. The estimate allows one durability point per use and ignores random savings from Unbreaking. A tool shortage means you need at least one more suitable tool. Compare the listed uses with the durability of your spare tools.
+
+Use the crafting table to switch between direct and base ingredients. Left-click a row to expand or collapse it and right-click to cycle available routes. The chest toggles inventory deductions. Each row counts only the items assigned to it. Tracking always uses actual inventory. Click the first ready message to reopen your recipe. Use the clock to refresh a list.
+
+Only visible recipes with guaranteed results can supply intermediate items. Prepare the direct ingredient when a branch encounters a cycle, a locked recipe, a search limit or no known route. Check the workstation for special conditions or hidden costs on estimated addon recipes. Planning and tracking leave all crafting and inventory changes to you.
 
 ## Handheld skewers
 

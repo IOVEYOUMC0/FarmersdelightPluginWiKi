@@ -18,6 +18,37 @@ Identify the expensive feature before changing its settings. `performance.warnin
 
 Feature timings include callees and cannot simply be added together. They measure elapsed time. Network submission is not actual transmission, and region timings are not server-wide MSPT. Zero calls usually means the feature did not execute in that window.
 
+## Food and recipe profiles
+
+Both regular and debug builds accept the six feature IDs below. Run `/fd stats profile 600 recipe_plan`, open the planner, try several routes and check `/fd stats details` after the sample. The default is `200 all` with duration clamped to 20–12000 ticks. Profiling leaves modules and player actions under your control.
+
+| Feature ID | Trigger | Timing scope |
+| --- | --- | --- |
+| `food_index_build` | Enable a food entry point, then update registrations or reload configuration during sampling | One step of the index build, including final assembly when due. A rebuild can span multiple calls |
+| `food_collection_load` | Enable collection and tasting, then have a player rejoin | Elapsed wait and execution for one asynchronous batch read. An already loaded snapshot needs no query |
+| `recipe_plan` | Open a plan, switch routes or refresh the tracking list | Player-thread recipe, inventory and matching capture. Background solving and UI completion run separately |
+| `recipe_tracking_refresh` | Start tracking, change inventory or wait for the fallback refresh | Refresh entry point including small synchronous lists. Async completion falls outside this scope |
+| `recipe_share` | Preview a recipe or send a targeted share after cooldown | Sender processing and dispatch. Check recipient execution, network timing and delivery separately |
+| `crop_inspection` | Use empty-hand lookup or the inspection tool on a supported crop | Protection checks and display work after identifying the crop. Excludes the initial ray trace |
+
+Rows report calls and timings. Cache hit rates, SQL execution time and connection counts need separate measurements. Use `/fd stats` and `/fd stats doctor` for async queues. Compare a login burst with repeat browsing separately. See [configuration and placeholders](first-config.md#food-information-collection-and-effects) for `food-information.index-items-per-tick`, inventory debounce and planning limits.
+
+## Station particles and ambient sound budgets
+
+The top-level `station-effects` section in `config.yml` defaults to off. When enabled it limits effects per viewer after the existing distance, chunk and viewer checks. It covers pot bubbles, steam and sounds, skillet smoke and sizzling, and stove smoke, flames and crackling. Cooking progress, ingredient processing and output counts are unchanged.
+
+| Key under `station-effects` | Default | Range and behavior |
+| --- | --- | --- |
+| `enabled` | `false` | Keep the existing station effects settings when off |
+| `max-distance` | `32` | 1–128 blocks, an additional distance cap |
+| `far-distance` | `16` | 0 to `max-distance`. Thin out effects beyond this distance |
+| `far-divisor` | `3` | 1–64, admit one in N distant requests. Use 1 for full frequency. Particles and each of three sound groups have separate counters |
+| `particles-per-tick` | `48` | 0–4096 particles per player per tick. Skip the whole batch if it exceeds the remaining budget. Zero suppresses managed particles only |
+| `stations-per-tick` | `16` | 0–256 distinct effect positions per player per tick. Zero suppresses managed particles and sounds |
+| `sound-interval` | `8` | 0–200 ticks between sounds of the same group per viewer. Zero removes this interval |
+
+Compare effects nearby and at a distance in a dense area, and check serving times. Display entities retain their `performance.proxy-display` settings. Player buff particles use `buff-config.yml`. Only the corresponding FD effect paths use these limits.
+
 ## Profile saves and serialization
 
 ```text

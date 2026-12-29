@@ -11,6 +11,20 @@ the things that behave differently from "just overwrite the files". This page co
 the block-level details (legacy canvas_rug, `boost-chance` defaults, tomato-vine and stove-burn changes) are
 in [Block behavior configuration](block-behaviors.md).
 
+## Addon upgrades and delivery recovery
+
+For the current development builds, BrewinAndChewin and BarbequesDelight require FD's
+`item-delivery-archive` feature. Check [the feature matrix](../../api-docs/en/farmersdelight-api.md)
+before upgrading. Back up the world and plugin data, stop the server, replace the matching jars and restart.
+
+A lower keg capacity preserves the existing liquid and its XP share. Drain excess liquid before adding more.
+Solid fermentation needs the `O` output slot. A malformed tank can lock the original data. Back it up before repair.
+Legacy tanks with no `xp_amount` treat the full volume as XP-bearing.
+
+Check `plugins/FarmersDelight/station-drop-recovery/` after a refused container drop or a partial delivery.
+Compare each record with the live inventory, station and dropped items before compensation. A recorded item
+can represent an uncertain outcome. Do not replay records automatically or refund a whole batch already partly delivered.
+
 ## Coming from the mod
 
 This is a **port**, not the mod. Intended gameplay matches Farmer's Delight, but only what these CraftEngine
@@ -49,13 +63,15 @@ So after a plugin update you do **not** need to hand-migrate `config.yml` — yo
 settings appear at their defaults, and dead keys are cleaned up. (A backup failure during this process is
 reported in the log rather than aborting the update.)
 
-Villager and wandering-trader offers now live in `world-data.yml`. The straw-drop whitelist now lives in
+Villager and wandering-trader offers live in `world-data.yml`. Knife harvest rules for the straw advancement live in
 `drops.yml`. The cutting board's per-item and per-tag display tables now live in `display-overrides.yml`
 (`items` / `tags`). When a legacy `config.yml` still contains `world-data:`, `drops:`,
 `cutting-board.display-overrides` or `cutting-board.display-tag-overrides`, that section is moved to the matching
 file automatically. Renamed settings inside `config.yml` (`hopper-interactions` per station became `allow-hopper`;
 the `performance.*` knobs grouped under `warnings` / `budgets` / `proxy-display`) are rewritten in place. The
 affected files are backed up before the move; edit the standalone files after that point.
+
+Check `straw` in older `drops.yml` files. Paper ignores rules with blank values. Use an empty map for each enabled rule, e.g. `short_grass: {}`. Keep intentional deletions and remove the entire line to disable a rule. Save and run `/fd reload config`. See [straw advancement settings](first-config.md#stations-straw-and-trades).
 
 **The knife mob drops moved out of `drops.yml` and into the CraftEngine pack** (the `farmersdelight:*_from_*`
 entries in `vanilla_loots.yml`), where CraftEngine parses them with the rest of the pack's loot and they are

@@ -343,3 +343,7 @@ can return without throwing an exception to your addon.
 * [Items](items.md)
 * [Recipe discovery](recipe-discovery.md)
 * [Getting started](getting-started.md)
+
+## Direct UAAPI reward claims
+
+The Folia fork exposes `UltimateAdvancementAPI.claimReward(advancement, uuid, callback)` for direct integrations. This method is outside the FD facade. Legacy `unsetUnredeemed` success only confirms consumption. Require `result.hasResult() && result.getResult().giveRewards()` before paying. The Folia callback runs globally. Schedule on the recipient, then recheck team membership against `teamId()` and current completion. The receipt’s `claimId()` identifies this claim only. Database consumption cannot guarantee exactly-once external effects.

@@ -110,7 +110,8 @@ The complete set answered by the current build:
 | `item-displays` | Packet-only item displays: `createItemDisplay`, `updateItemDisplay`, `removeItemDisplay` |
 | `scheduler` | Folia-safe scheduling helpers: `runAtLocation`, `runLaterAtLocation`, `runForEntity`, `runLaterForEntity`, `runLater`, `runRepeating`, plus the `isOwnedByCurrentRegion` predicates |
 | `region-task-settlement` | `tryRunLaterAtLocation` accepts a retirement callback for rejected dispatch or FD shutdown before execution |
-| `item-delivery-receipts` | `ItemDelivery.tryGiveOrDrop` reports inventory/overflow delivery and restores partial inventory insertion when refused; `ItemDelivery.tryDrop` reports whether the world-drop entity is valid |
+| `item-delivery-receipts` | `ItemDelivery.tryGiveOrDrop` reports delivery. Refund the source only on false. A conflicting partial insert returns true and preserves the live slots. Check station-drop-recovery for the undelivered remainder before any manual compensation. Both methods, including `ItemDelivery.tryDrop`, return true for archived uncertain outcomes. For a detailed receipt call `ItemDelivery.spawn(world, at, stack, velocity)` on the owning region. Null velocity uses natural scatter. The caller handles `ACCEPTED`, `REFUSED` and `UNKNOWN` and must archive UNKNOWN without replay |
+| `item-delivery-archive` | `ItemDelivery.archive(Location at, UUID player, ItemStack item)` records an outstanding stack for manual review. The player may be null. `ItemDelivery.settleHandheld(Player player, PlayerInventory source, int slot, ItemStack before, ItemStack output, boolean paid)` settles one serving. Pass the original slot and a pre-debit snapshot. Set `paid` only if one ingredient was reserved. Only complete delivery returns true. It handles refusal and records conflicts internally. Never refund again or automatically replay a recovery entry. |
 | `buffs` | The custom buff registry and the buff bossbar render channels |
 | `buff-display-metadata` | Per-buff icon, priority, duration/amplifier visibility, category and visibility metadata for FD display backends and HUD placeholders |
 | `buff-particles` | Custom buffs can set the icon HUD meter color and provide an ambient particle color and probability per level |
@@ -153,6 +154,45 @@ The complete set answered by the current build:
 | `neutral-content` | `api.content.ContentId` / `BlockStateRef` and the neutral overloads on content/block/item facades |
 | `rule-registry` | Registerable station/crop rules and recipe conditions (`api.rule`) |
 | `compat-ce` | CraftEngine-pinned advanced access (`api.compat.ce`); not part of the neutral contract |
+| `food-information` | Owner-scoped food, category and effect metadata with reverse lookup by effect or station |
+| `ingredient-protection` | Addons can protect item IDs against automatic ingredient selection |
+| `recipe-planning` | Addons can explicitly declare deterministic production for planning |
+
+### Food information and ingredient protection
+
+Check each feature independently. Revision 4 alone cannot guarantee these additions. The following registration describes a 50% chance of level 1 for 30 seconds. The addon supplies the actual item and behavior.
+
+```java
+import com.huidu.farmersdelight.api.FarmersDelightApi;
+import com.huidu.farmersdelight.api.food.FoodEffectInfo;
+import com.huidu.farmersdelight.api.food.FoodProfile;
+import com.huidu.farmersdelight.api.food.FoodRegistry;
+import java.util.List;
+import org.bukkit.plugin.java.JavaPlugin;
+
+public final class Bakery extends JavaPlugin {
+    @Override public void onEnable() {
+        if (!FarmersDelightApi.get().hasFeature("food-information")) return;
+        FoodRegistry.registerCategory(this, new FoodRegistry.Category("bakery:buns", "Buns"));
+        FoodRegistry.registerEffect(this, new FoodRegistry.Effect("bakery:warm",
+                FoodRegistry.Kind.BENEFICIAL, "Warm", "Keeps you warm", "minecraft:blaze_powder"));
+        FoodRegistry.register(this, FoodProfile.describe("bakery:bun", "bakery:buns", null,
+                List.of(new FoodEffectInfo("bakery:warm", 1, 600, 0.5, false))));
+    }
+}
+```
+
+Use full IDs. The same plugin instance can replace its own declarations. Another owner gets `false` on collision. `FoodRegistry.unregister(this)` removes all three kinds. FD also clears them on disable. Names and descriptions are literal. Levels start at one. Durations use ticks (−1 means infinite), probabilities range from 0 to 1. Null means unknown or inherited.
+
+When at least one information or browser module is enabled, FD rebuilds in batches after registration or content changes. When `FoodRegistry.ready()` is false, retry later without blocking a tick. Query `find("bakery:bun")`, `foods()`, `categories()`, `effects()`, `byEffect("bakery:warm")` or `byStation("farmersdelight:cooking_pot")`. The last two methods return food IDs. Immutable snapshots contain no player data. Always check discovery and permissions before showing recipes.
+
+FD reads actual item components, falling back to static CE food data. Saturation is measured in points before the hunger cap. Eating time uses seconds. FD reads use remainders and configured food mappings. For CE consumption events, FD recognizes Comfort, Nourishment and `potion_effect` declared directly or via one level of static templates in the same file, including single probability conditions like `random() < 0.3`. Complex scripts, cross-file templates and unconfirmed effects remain conditional. Indexing never executes functions or evaluates expressions.
+
+Removing an effect has its own ID. For example, `byEffect("farmersdelight:remove/minecraft/poison")` finds foods that cure poison, while `byEffect("minecraft:poison")` finds foods that inflict it. Use `farmersdelight:clear_effects` for clearing all status effects and `farmersdelight:teleport_randomly` for attempted random teleportation.
+
+Addon values override known fields and replace effects by ID, preserving independent rolls within a declaration. Server overrides take priority. An explicit server effects list replaces all detected effects, including when empty.
+
+With `ingredient-protection.enabled`, use `com.huidu.farmersdelight.api.recipe.IngredientProtection.register(this, "bakery:keepsake")` to protect an item from automatic use. Call `unregister(this)` for early removal. FD also clears the declaration on disable.
 
 ### `FarmersDelightAddons` / `FarmersDelightText`
 
@@ -191,10 +231,10 @@ The five addons that require FD target the `1.1.0-beta.2` API artifact. At runti
 
 | Addon | Version | Runtime FD requirement |
 | --- | --- | --- |
-| BrewinAndChewin | `1.1.0-beta.2` | Shared minimum |
+| BrewinAndChewin | `1.1.0-beta.2` | Shared minimum plus `item-delivery-archive` |
 | CrabbersDelight | `1.0.3-beta.2` | Shared minimum |
 | FruitsDelight | `0.1.0-beta.2` | Shared minimum |
-| BarbequesDelight | `1.0.3-beta.2` | Shared minimum plus `region-task-settlement` |
+| BarbequesDelight | `1.0.3-beta.2` | Shared minimum plus `region-task-settlement` and `item-delivery-archive` |
 | EndsDelight | `1.0.5-beta.2` | Shared minimum plus `region-task-settlement` |
 | VillagersDelight | `0.2.0-beta.2` | Requires CraftEngine. FD is optional. When available, the declaration uses revision 0 with no required features |
 | FDAddonTemplate | `1.2.0` | Shared minimum. See [source pin and local builds](getting-started.md) |
@@ -311,6 +351,10 @@ When PlaceholderAPI is installed, the `farmersdelight` expansion answers these p
 
 | Placeholder | Value |
 | --- | --- |
+| `%farmersdelight_collection_state%` | Tasting history state while the collection is enabled. Only `ready` confirms a successful load |
+| `%farmersdelight_collection_eaten%`, `%farmersdelight_collection_total%`, `%farmersdelight_collection_progress%` | Distinct foods tasted, eligible total and integer percentage. Unavailable snapshots return `-`. Append a namespace to filter, e.g. `%farmersdelight_collection_progress\|farmersdelight%` |
+| `%farmersdelight_tracking_active%`, `%farmersdelight_tracking_recipe%`, `%farmersdelight_tracking_amount%` | Whether a valid tracking snapshot exists, recipe ID and target output count |
+| `%farmersdelight_tracking_progress%`, `%farmersdelight_tracking_missing%`, `%farmersdelight_tracking_ready%` | Allocated percentage, shortfall and readiness from the published snapshot. Estimated routes cannot confirm readiness |
 | `%farmersdelight_buff_count%` | How many custom buffs are active on the player |
 | `%farmersdelight_buff_<namespace>_<id>_<field>%` | One field of one buff: `active`, `level`, `time`, `time_fmt`, `name`, `icon`, `priority`, `category`, `show_duration`, `show_amplifier` or `visible` (see [Custom buffs](buffs.md)) |
 | `%farmersdelight_buff_hud%` | First row of the current page as plain text |

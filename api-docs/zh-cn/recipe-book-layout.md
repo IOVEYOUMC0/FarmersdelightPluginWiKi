@@ -134,14 +134,14 @@ public RecipeBookLayout detailLayout() {
             Component.text("Example Recipe", NamedTextColor.GOLD).decoration(TextDecoration.ITALIC, false),
             6,
             List.of("XXXXXXXXX",
-                    "XIIIXTXRX",
+                    "XIIIITXRX",
                     "XXXXXXXXX",
                     "XXXXXXXXX",
                     "XXXXXXXXX",
                     "XXXXBXFXX"),
             Map.of('I', "ingredient", 'R', "result", 'T', "tool", 'F', "fill", 'B', "back", 'X', "background"),
             Map.of("background", filler(Material.GRAY_STAINED_GLASS_PANE),
-                    "fill", named(Material.HOPPER, "Fill ingredients"),
+                    "fill", named(Material.HOPPER, "检查材料"),
                     "back", named(Material.ARROW, "Back")));
 }
 

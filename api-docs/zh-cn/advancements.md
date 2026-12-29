@@ -284,3 +284,7 @@ public static boolean has(Player player, String advancementId) {
 * [物品](items.md)
 * [配方发现](recipe-discovery.md)
 * [快速上手](getting-started.md)
+
+## 直接接入 UAAPI 核销奖励
+
+Folia 分支的 `UltimateAdvancementAPI.claimReward(advancement, uuid, callback)` 供直接接入 UAAPI 的附属使用，FD 门面不提供此方法。旧 `unsetUnredeemed` 成功只表示核销。付款前须满足 `result.hasResult() && result.getResult().giveRewards()`。Folia 回调在全局调度器执行，转到接收者属主后还须按 `teamId()` 重验当前队伍和完成状态。`claimId()` 只标识本次核销，数据库核销无法保证外部副作用恰好执行一次。

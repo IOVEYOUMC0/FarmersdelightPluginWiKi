@@ -70,5 +70,7 @@ public final class NoSpectatorCondition implements RecipeCondition {
 RecipeConditions.register(new NoSpectatorCondition());
 ```
 
+砧板手动切割和发射器切割都检查配方条件，发射器上下文的玩家为 null。条件不通过不扣料。已抽中的产物全部拒收时退料，部分交付或结果未决时不得全退，人工补偿前先核对欠交物品。
+
 全局条件可通过 `context.recipeType()` / `context.recipeId()` 或重写 `appliesTo(recipeType, recipeId)` 限定到自己的配方。本修订中条件是附加能力，
 不替换 CraftEngine 匹配器，也不给第三方工作站加条件。

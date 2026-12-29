@@ -24,11 +24,8 @@ plugins/
 
 启动服务器。首次启动时 FarmersDelight 会做两件值得知道的事：
 
-- **释放它的 CraftEngine 资源。** 全套随包的方块 / 物品 / 配方 / 战利品定义会写到
-  `plugins/CraftEngine/resources/farmersdelight/`。这一步只在第一次启动时发生。
-- **写出自己的配置。** `plugins/FarmersDelight/config.yml`、`display-overrides.yml`（砧板显示覆盖表）、
-  `drops.yml`、`world-data.yml`、`gui.yml` 与 `lang/*.yml` 会出现。老版本把这些表放在 `config.yml` 里，
-  升级时会被自动搬到新文件并打印一行迁移提示。
+- **安装 CraftEngine 内容**。默认把方块、物品、配方和战利品等资源写入 `plugins/CraftEngine/resources/farmersdelight/`。后续启动会检查缺失资源。将 `craftengine-resources.auto-completion` 设为 `false` 也会跳过首次释放。
+- **生成 FD 配置**。从 `plugins/FarmersDelight/config.yml` 开始，默认无需改动。菜单在 `gui.yml`，Buff 在 `buff-config.yml`，玩法统计在 `statistics.yml`，配方在 `recipes/`。其他文件和对应命令见[首次配置](first-config.md)。旧服请先看[迁移与升级](migration.md)。
 
 控制台会打印一段精简的启动摘要——大约两行，报告调度器、砧板模式、漏斗设置、进度状态，还有一行 *Content ready*，
 数出加载了多少烹饪锅和砧板配方、附属注册的生物掉落规则、宠物食物和进度。看到那行 *Content ready*，就是内容解析成功的第一个确认。

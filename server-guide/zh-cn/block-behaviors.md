@@ -211,6 +211,16 @@ some-blocks:
 
 悬挂阶段存在 CE `bush_block.max-height` 时，它就是实际攀爬上限。`max-stack-height` 仅为无该行为时的回退值，不要无意设置互相冲突的值。
 
+## 堆肥桶和漏斗
+
+修改 `CraftEngine/resources/farmersdelight/configuration/items.yml` 时，先分清三种入口。
+
+- 玩家右键堆肥可由 `compostable_item` 行为处理。村民乐事的农民还会使用自己的堆肥规则。
+- 在 Paper 26.4.1 #81 和 CraftEngine 26.12 上，漏斗先检查物品的原版 `minecraft:compostable` 组件。有这个组件时，物品才会进入堆肥事件。CE 对已注册物品按 `settings.compost_probability` 重新判断是否升层。设置为 `0` 仍可能扣料。
+- 默认草秆和番茄没有该组件，不能直接用漏斗送入。卷心菜叶和牛肉末沿用干海带的组件，都会被漏斗消耗。自动分拣时请把要保留的食材分流。
+
+原版南瓜派在 FD 中有可放置的定义。随包的 `minecraft:pumpkin_pie` 将 `settings.compost_probability` 设为 `1.0`，从空桶投入 7 个派可得到 1 份骨粉。启用 `craftengine-resources.auto-completion` 时只迁移仍匹配旧默认值的南瓜派。若改过该条目或关闭了自动补全，请按需手动设置。更换 JAR 前先完整停服，启动后核对实际生效的配置。
+
 ## 厨锅与煎锅
 
 ### 自定义厨锅示例

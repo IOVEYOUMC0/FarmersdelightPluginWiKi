@@ -57,11 +57,11 @@ Rules the implementation must hold to:
 - **`apply()` returns whether the grant happened.** The default `false` means "this buff cannot be granted
   programmatically", which is what `/fd buff give` reports back to the admin. Implement it if you want the
   admin command to work for your buff.
-- **`restoreState()` must be gap-filling.** FarmersDelight calls it twice on join (see
+- **`restoreState()` must be gap-filling.** FarmersDelight may retry it on join (see
   [Persistence](#persistence)), so it must return without touching anything when the buff is already active.
   The template's implementation opens with exactly that guard.
-- **`saveState()` must clear its own keys when the buff is inactive**, otherwise a stale entry lingers in the
-  player's PDC and gets restored on a later join.
+- Clear your own PDC keys on explicit removal and confirmed expiry. **Missing session state does not
+  prove expiry.** Skip writes for unrestored or detached sessions.
 
 Apply changes and report them on the thread that owns the player. Keep read-only callbacks cheap and
 safe for concurrent use. External placeholder consumers can read per-ID values from other threads.
@@ -70,7 +70,7 @@ Persist **remaining seconds**, never an absolute tick or timestamp, so a restart
 duration. This is the template's `ExampleCustomBuff`, trimmed:
 
 ```java
-public final class ExampleCustomBuff implements CustomBuff {
+public final class ExampleCustomBuff implements CustomBuff, org.bukkit.event.Listener {
 
     public static final String ID = "myaddon:example_buff";
 
@@ -79,7 +79,8 @@ public final class ExampleCustomBuff implements CustomBuff {
     private static final NamespacedKey PDC_REMAINING =
             Objects.requireNonNull(NamespacedKey.fromString("myaddon:example_buff_remaining"));
 
-    private record State(int level, long expiryEpochSeconds) { }
+    private record State(java.lang.ref.WeakReference<Player> session, int level, long expiryEpochSeconds) {
+    }
 
     private final Map<UUID, State> states = new ConcurrentHashMap<>();
 
@@ -93,7 +94,7 @@ public final class ExampleCustomBuff implements CustomBuff {
         if (player == null || level <= 0 || durationSeconds <= 0) {
             return false;
         }
-        states.put(player.getUniqueId(), new State(level, nowSeconds() + durationSeconds));
+        states.put(player.getUniqueId(), new State(new java.lang.ref.WeakReference<>(player), level, nowSeconds() + durationSeconds));
         return true;
     }
 
@@ -104,18 +105,35 @@ public final class ExampleCustomBuff implements CustomBuff {
 
     @Override
     public void remove(Player player) {
-        states.remove(player.getUniqueId());
+        detach(player);
+        player.getPersistentDataContainer().remove(PDC_LEVEL);
+        player.getPersistentDataContainer().remove(PDC_REMAINING);
+    }
+
+    private State state(Player player) {
+        State state = states.get(player.getUniqueId());
+        return state != null && state.session().get() == player ? state : null;
+    }
+
+    private void detach(Player player) {
+        State state = state(player);
+        if (state != null) states.remove(player.getUniqueId(), state);
+    }
+
+    @org.bukkit.event.EventHandler(priority = org.bukkit.event.EventPriority.MONITOR)
+    public void onQuit(org.bukkit.event.player.PlayerQuitEvent event) {
+        detach(event.getPlayer());
     }
 
     @Override
     public int level(Player player) {
-        State state = states.get(player.getUniqueId());
+        State state = state(player);
         return state != null && state.expiryEpochSeconds() > nowSeconds() ? state.level() : 0;
     }
 
     @Override
     public int remainingSeconds(Player player) {
-        State state = states.get(player.getUniqueId());
+        State state = state(player);
         if (state == null) {
             return 0;
         }
@@ -130,6 +148,7 @@ public final class ExampleCustomBuff implements CustomBuff {
 
     @Override
     public void saveState(Player player) {
+        if (state(player) == null) return;
         PersistentDataContainer pdc = player.getPersistentDataContainer();
         int remaining = remainingSeconds(player);
         if (remaining <= 0) {
@@ -144,7 +163,7 @@ public final class ExampleCustomBuff implements CustomBuff {
     @Override
     public void restoreState(Player player) {
         if (isActive(player)) {
-            return; // gap-filling: never overwrite state that is already there
+            return; // gap-filling: never overwrite a state already present (e.g. from a data-sync plugin)
         }
         PersistentDataContainer pdc = player.getPersistentDataContainer();
         Integer level = pdc.get(PDC_LEVEL, PersistentDataType.INTEGER);
@@ -211,6 +230,7 @@ public final class MyAddon extends JavaPlugin {
             return;
         }
         CustomBuffRegistry.register(exampleBuff);
+        getServer().getPluginManager().registerEvents(exampleBuff, this);
     }
 
     @Override
@@ -297,33 +317,24 @@ Persistence is centralised, so you never register a join or quit listener for yo
 | Moment | What runs |
 | --- | --- |
 | `PlayerJoinEvent` (`MONITOR`) | `restoreAll(player)` |
-| after `buff-config.yml` `persistence.restore-retry-delay-ticks` | `restoreAll(player)` again, on the player's entity scheduler, if still online |
+| after `buff-config.yml` `persistence.restore-retry-delay-ticks` | Retry only missing buffs for the same online player session on its entity scheduler |
 | `PlayerQuitEvent` (`LOWEST`) | `saveAll(player)` |
 | `PlayerQuitEvent` (`MONITOR`) | `forget(player)` |
 | FarmersDelight disable | `saveAll` for every online player, before buffs are unregistered |
 
 The retry exists for whole-profile sync plugins (HuskSync, MySQLPlayerDataBridge and friends) that apply the
-synced PDC a moment *after* join. It defaults to 40 ticks and is disabled by setting the key to `0`. This is
-the whole reason `restoreState` must be gap-filling: the second call runs unconditionally.
+synced PDC a moment *after* join. It defaults to 40 ticks and is disabled by setting the key to `0`. A buff restored on the first pass, currently active, explicitly cleared or applied through the registry is excluded.
+Death, logout or a new login invalidates the pending retry.
 
 The quit save runs at `LOWEST` so your PDC writes land before a sync plugin snapshots the
 player. Because the state lives in the player's PDC, a buff persisted this way rides a whole-PDC sync across
 a proxy network for free.
 
-Brewin' And Chewin' additionally calls `saveAll` for every online player in its own `onDisable`, before it
-stops the managers that hold the live values. A runtime disable (a plugin manager, a watchdog cascade) fires
-no quit events, so without that loop the state of everyone online would be lost. Copy the pattern if your
-buff is worth persisting:
-
-```java
-for (Player player : getServer().getOnlinePlayers()) {
-    try {
-        CustomBuffRegistry.saveAll(player);
-    } catch (Throwable ignored) {
-        // per-player isolation; FarmersDelight may already be down in a cascade
-    }
-}
-```
+Runtime disable may skip quit events. Brewin' And Chewin' saves **its own buff instances** before
+detaching their managers. Avoid calling `saveAll` in addon shutdown, as that also touches other addons.
+On Folia, save directly only on the player's owner. Otherwise schedule on the entity with a still-enabled
+dependency, accounting for rejection, retirement and timeout. Invalidate late callbacks and log incomplete
+saves. Never wait for another region on a region thread. If the system is off, preserve unrestored PDC data.
 
 ### Change events
 
@@ -638,7 +649,7 @@ on every load and reload. While it is `false`:
 - FarmersDelight stops its effect ticker, 20-tick sync pass and ambient particles.
 - every `BuffBossbar` call is a no-op.
 
-`saveAll` is gated: switching the system off clears the live state, and an ungated save would
+`saveAll` is gated: switching the system off clears built-in live effects and skips addon restoration, and an ungated save would
 write that emptiness over the player's stored buffs on their next quit and destroy them permanently. Skipping
 the write leaves what is stored intact, ready for the switch being turned back on.
 

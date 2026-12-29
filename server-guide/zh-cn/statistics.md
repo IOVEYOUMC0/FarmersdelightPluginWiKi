@@ -13,7 +13,9 @@ enabled: true
 flush-interval-seconds: 30
 ```
 
-从开启时开始累计。改回 `enabled: false` 并重载会暂停记录，保留旧数据。再次开启后接着累计，关闭期间的操作不会补记。[运行统计与性能采样](commands.md)和 bStats 各自独立。
+完整玩法统计从开启时开始累计。改回 `enabled: false` 并重载会暂停完整统计，保留旧数据。重新开启后不会补记暂停期间的操作。[运行统计与性能采样](commands.md)和 bStats 各自独立。
+
+如果只想记录玩家吃过哪些食物，保持这里关闭，在 `config.yml` 打开 `food-collection.enabled` 并保留 `food-collection.track-consumption: true`。[食物图鉴](first-config.md#食物信息图鉴和效果)仍会使用同一个数据库记录品尝次数。
 
 ## 在计分板或 HUD 中使用
 

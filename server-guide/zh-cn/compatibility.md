@@ -26,7 +26,7 @@
 | MMOItems、ItemsAdder、Nexo、Oraxen | FD ← 它们 | 经 CraftEngine `ItemSource` 的外部物品来源；把 provider 名加入 `external-item-sources` 即可识别手持物品 | 支持 |
 | WorldGuard | FD → 它 | 总开关 `farmersdelight-use` 与每个工作站一个 flag；附属可注册自己的 flag | 支持 |
 | 其他领地/圈地插件（GriefPrevention、Lands、Towny、Residence 等） | FD ← CE | 经 CraftEngine 自带 AntiGriefLib provider 检查，工作站使用与采收尊重领地 | 支持 |
-| Kaleidoscope Cookery（森罗物语） | FD ← 它 | 手持记录的菜谱物品右键厨锅自动投料；CE 包声明的 `c:` 成员桥接进 FD 标签注册表 | 支持（仅投料；不向其注册配方或刀具） |
+| Kaleidoscope Cookery（森罗物语） | 双向 | 菜谱投料、标签导入、刀具互认、点燃炉灶供热、高汤锅配方回退 | [可分别配置](first-config.md#森罗物语菜谱自动投料)，高汤锅需要对方提供匹配事件 |
 | Brewin' And Chewin'、End's Delight、Crabber's Delight、Barbeque's Delight | FD ← 附属 | 附属内容与工作站通过 FD API 接入 | 支持（各自是独立插件） |
 | VillagersDelight | 独立插件 | 农民种植/收割 CE 作物与社交分食 | 支持（非必需） |
 

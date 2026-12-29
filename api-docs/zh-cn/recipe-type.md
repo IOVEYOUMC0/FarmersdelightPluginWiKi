@@ -80,6 +80,7 @@ public interface ViewableRecipe {
     default Map<String, List<ItemStack>> displaySlots();     // Map.of()
     default Map<String, JumpTarget> jumpTargets();           // Map.of()
     default boolean craftableBy(Player player);              // true
+    default boolean deterministicPlanning();                 // false
 }
 ```
 
@@ -92,6 +93,20 @@ public interface ViewableRecipe {
 `inputs()` 是已经解析好的具体 stack，不是原料表达式。它们按顺序填进详情页的 `ingredient` 格子，并按 `min(ingredient 格子数, inputs 数)` 截断 —— 多出来的输入会被静默丢弃，所以布局里的原料格要给够。
 
 `result()` 放进**第一个** `result` 格子。结果为 `null` 或空气时画成 `Material.PAPER`。
+
+### deterministicPlanning()
+
+用 `FarmersDelightApi.get().hasFeature("recipe-planning")` 探测规划能力。只有 `inputs()` 完整列出每次消耗的固定物品与数量、`result()` 给出每次保证产出的物品与数量时，才在 `ViewableRecipe` 实现中覆盖此方法。
+
+```java
+@Override public boolean deterministicPlanning() { return true; }
+```
+
+保留默认值时，玩家可查看附属配方的展示材料估算。追踪不会发送材料已齐通知，规划器也不会用它生产下级原料。隐藏的额外消耗、概率产物、可复用工具、只显示标签代表物的配方都应保留默认值。物品以当前配方快照为准，编辑后按现有流程刷新结果索引。规划器在玩家线程调用附属接口，只将匹配结果与数量交给后台计算。
+
+`new IngredientMatching.Amounts(stock, candidates)` 可对不完整的背包做分配。`stock` 是各槽位数量，`candidates` 每行为该需求允许使用的槽位索引，按优先级排序且不重复。`take(row, count)` 返回本次新增满足量，后续需求能重新安排早期占用但不会减少已经分配的总数。`reserve(row)` 固定保留一个物品，返回来源槽位，缺货返回 `-1`。每次计算创建独立实例，最大 128 个来源、1024 条需求。
+
+所有需求处理完毕后，用 `assigned(row, slot)` 读取每条需求从各槽位分得的数量。行号与槽位从 0 开始。此方法只读，不包含 `reserve` 已固定的数量。后续调用 `take` 或 `reserve` 可能重新分配槽位，因此需要重新读取。
 
 ### infoLines(Player viewer)
 

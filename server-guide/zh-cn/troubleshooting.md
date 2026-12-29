@@ -14,16 +14,9 @@ FarmersDelight 打印的一切都进普通的服务器控制台和 `logs/latest.
 
 ### 控制台 / 日志语言
 
-FarmersDelight 自己日志行的语言由 `config.yml` 里的 `language:` 控制：
+打开 `plugins/FarmersDelight/config.yml`，用 `language: zh_cn` 或 `language: en_us` 选择日志和控制台语言。留空或对应语言未安装时，依次尝试 CraftEngine 语言、JVM 系统语言、`zh_cn` 或其他可用语言。玩家界面和聊天优先按各自的客户端语言显示。
 
-- **留空（`language: ''`）** —— 跟随 JVM / 系统语言；
-- **`en_us` 或 `zh_cn`** —— 强制该语言。
-
-它管的是**日志、控制台输出，以及没有玩家上下文的任何文本**。各个玩家仍按各自客户端语言看界面和聊天，与此设置无关。
-
-解析是有兜底的：所配语言没安装时，FarmersDelight 会退回 CraftEngine/JVM 语言，再退回某个已加载的兜底语言，并记录用了
-哪个兜底。启动时它还会把插件更新引入的**新增**语言键合并进你现有的 `lang/*.yml`，让文件跨升级保持完整。随包语言文件在
-`plugins/FarmersDelight/lang/`。
+改完 `language` 需执行 `/fd reload all`，单独执行 `/fd reload lang` 会沿用内存中的设置。若仅编辑了 `plugins/FarmersDelight/lang/*.yml` 的译文，使用 `/fd reload lang` 并重新打开菜单。启动时会补齐缺失的语言键。
 
 ### 调试日志
 
@@ -110,9 +103,12 @@ debug:
 
 | 你改了…… | 执行 |
 | --- | --- |
-| `config.yml` 的值 | `/fd reload config` |
-| `gui.yml` 布局 | `/fd reload gui` |
-| 两者，外加配方 / 语言 | `/fd reload all` |
+| 普通玩法开关、Buff、交易、草秆进度或统计 | `/fd reload config` |
+| `gui.yml` 布局或 `lang/*.yml` 译文 | 分别用 `/fd reload gui` 或 `/fd reload lang` |
+| `config.yml` 的 `language` | `/fd reload all` |
+| 厨锅、砧板配方或特殊配方卡片 | `/fd reload recipes` |
+| `common-tags.yml` 的 FD 匹配规则 | `/fd reload tags` |
+| 原版注册表标签、附魔或伤害类型定义 | 完整重启，见[首配文件表](first-config.md#该改哪份文件) |
 | CraftEngine 资源——模型 / 贴图（需要重建包） | `/ce reload all`（或 `/ce reload pack`） |
 | 仅 CraftEngine 配置——方块 / 物品 / 配方，不重建包 | `/ce reload` |
 | 任何需要干净重新加载类的东西 | `/stop` 再开服 |

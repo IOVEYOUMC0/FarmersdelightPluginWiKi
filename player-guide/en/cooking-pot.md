@@ -124,3 +124,36 @@ comparators.
 - Use `/fd recipe` and the craftable filter to plan meals from what you already have.
 - Meals restore much more hunger and saturation than raw ingredients, and many give a
   short buff — cooking is almost always worth the effort over eating raw.
+
+## Cook again
+
+Use the recipe screen at a pot to fill a complete batch. **Cook again** then appears in the pot and in recipe details opened from a pot in the same recipe group. Check the dish name on the button, especially when viewing a different recipe. Left-click to complete one batch or **Shift + left-click** for as many whole batches as fit. The count includes ingredients in the pot. Check serving containers and heat separately.
+
+Each player remembers their own last complete fill until logout. A partial fill leaves the previous dish in place. If another player, a hopper or a recipe update changes the pot or its recipes, review the refreshed screen before trying again.
+
+## Choosing alternatives
+
+When the server enables ingredient preferences, click a tag or a choice in recipe details to see its alternatives. Left-click an option to see how to make it.
+
+| Action | Result |
+| --- | --- |
+| Right-click an option | Prefer that item, allowing other valid ingredients when needed |
+| Shift + right-click an option | Require that item ID without automatic substitution |
+| Repeat the same selection | Return to automatic matching |
+| Shift + left-click | Cycle through vanilla items first, items already in the pot first and automatic matching |
+| Shift + right-click an ingredient in recipe details | Clear that ingredient's preference |
+
+Recipes share your preference for the same tag and exclusions or the same set of alternatives. You can set up to 64 preferences per session. The server may prevent automatic filling with protected items. Remove protected items from the pot first or cook manually. Other players can still operate a shared pot by hand.
+
+## Checking station status
+
+Empty your main hand, look at a nearby station and run `/fd info`. The default reach is five blocks. Station permissions and land protection still apply. Move closer if the view is blocked, a chunk is unloaded or the station is in a different Folia region. Holding an item makes the command inspect that item first.
+
+| Station | What you can check |
+| --- | --- |
+| Cooking pot | Heat, input slots, progress for a dish you can view, and any missing container or blocked output while serving. Open a pot with its own recipe group to browse those recipes |
+| Stove | Whether it is lit, the slot count and progress for dishes recorded as yours. Keep the surface clear |
+| Skillet | Heat and progress for a dish recorded as yours |
+| Cutting board | Hopper directions and tool examples from unlocked recipes. Check each recipe for its exact requirements |
+
+Remaining time counts active cooking ticks, rounded up to whole seconds. Loss of heat, cooling and blocked output can extend the wait. Inspecting a station never moves items or lists the inventory. With recipe access, you can also see the registered recipe count and follow a link to the regular pot or cutting board list.

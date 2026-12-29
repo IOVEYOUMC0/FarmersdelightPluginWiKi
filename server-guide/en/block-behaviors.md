@@ -243,6 +243,16 @@ For tomatoes, keep the three IDs consistent across every vine stage:
 The hanging stage's CE `bush_block.max-height` is the live climb cap when present. `max-stack-height` is its
 fallback, so do not set conflicting values unless that fallback is intentional.
 
+## Composters and hoppers
+
+When editing `CraftEngine/resources/farmersdelight/configuration/items.yml`, check how the item enters the composter.
+
+- The `compostable_item` behavior handles right-clicks. VillagersDelight farmers also use their own composting rules.
+- On Paper 26.4.1 #81 with CraftEngine 26.12, the hopper first checks for the vanilla `minecraft:compostable` component. Once the item reaches the compost event, CE rolls the level increase for registered items using `settings.compost_probability`. A value of `0` can still consume items.
+- Straw and tomatoes lack the component in the default pack. Cabbage leaves and minced beef inherit it from dried kelp. Filter out any ingredients you want to keep before they reach the hopper.
+
+FD registers vanilla pumpkin pie so players can place it. The bundled `minecraft:pumpkin_pie` definition sets `settings.compost_probability` to `1.0`. Seven pies yield one bone meal from an empty composter. With `craftengine-resources.auto-completion` enabled, the upgrade applies only to the previous default definition. If you customized this item or disabled automatic updates, check the setting manually. Stop the server before replacing the JAR and verify the effective configuration after startup.
+
 ## Cooking pot and skillet
 
 ### Custom cooking pot example

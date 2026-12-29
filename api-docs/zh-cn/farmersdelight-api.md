@@ -85,7 +85,8 @@ if (version >= 1) {
 | `item-displays`               | 纯数据包物品展示：`createItemDisplay`、`updateItemDisplay`、`removeItemDisplay`                                                                   |
 | `scheduler`                   | Folia 安全的调度封装：`runAtLocation`、`runLaterAtLocation`、`runForEntity`、`runLaterForEntity`、`runLater`、`runRepeating`，以及 `isOwnedByCurrentRegion` 判定                |
 | `region-task-settlement`      | `tryRunLaterAtLocation` 在派发被拒绝或 FD 在任务执行前关闭时调用退役回调 |
-| `item-delivery-receipts`      | `ItemDelivery.tryGiveOrDrop` 报告玩家背包/溢出交付并在拒绝时还原部分背包写入；`ItemDelivery.tryDrop` 报告世界掉落实体是否有效 |
+| `item-delivery-receipts`      | `ItemDelivery.tryGiveOrDrop` 拒收返回 false 时可全额退回来源。部分合入后遇同槽冲突则保留现场，返回 true 并将未交付差额记入 station-drop-recovery 供人工核账，不可再次全退。`ItemDelivery.tryDrop` 和前者均只有 false 允许全退，未决会留档并返回 true。需要区分结果时，在属主区域调用 `ItemDelivery.spawn(world, at, stack, velocity)`，速度为 null 时自然散落。返回 `ACCEPTED`、`REFUSED`、`UNKNOWN`。调用方负责对 UNKNOWN 留档，不得重放 |
+| `item-delivery-archive` | `ItemDelivery.archive(Location at, UUID player, ItemStack item)` 记录待人工核查的物品，玩家可为 null。`ItemDelivery.settleHandheld(Player player, PlayerInventory source, int slot, ItemStack before, ItemStack output, boolean paid)` 结算一份手持产物。传入原槽位和扣料前快照，仅已预扣一份时将 `paid` 设为 true。只有完整交付返回 true，拒收按槽补偿，冲突内部留档。调用者不得再次退款或自动重放归档。 |
 | `buffs`                       | 自定义 buff 注册表与 buff boss 栏渲染通道                                                                                                          |
 | `buff-display-metadata`       | 每个 buff 的图标、优先级、时长/等级显示、分类和可见性元数据，可供 FD 显示后端与 HUD 占位符使用 |
 | `buff-particles` | 自定义 Buff 可为图标进度条指定颜色，并按等级声明周身药水粒子颜色和出现概率 |
@@ -128,6 +129,45 @@ if (version >= 1) {
 | `neutral-content`            | `api.content.ContentId` / `BlockStateRef` 以及 content/block/item 门面的中立重载 |
 | `rule-registry`              | 可注册的工作站/作物规则与配方条件（`api.rule`）                                  |
 | `compat-ce`                  | CraftEngine 固定的高级访问层（`api.compat.ce`）；不属于中立契约                    |
+| `food-information` | 按插件登记食物、类别与效果描述，按效果或工作站反查食物 |
+| `ingredient-protection` | 附属可声明禁止自动选取的物品 ID |
+| `recipe-planning` | 附属可声明适用于材料规划的确定性配方产出 |
+
+### 食物信息与自动选料保护
+
+各项能力应分别探测。只检查 API 修订号 4 无法确认这些新能力是否可用。下例描述 50% 概率的 1 级暖身效果，持续 30 秒。实际物品及其食用行为由附属实现。
+
+```java
+import com.huidu.farmersdelight.api.FarmersDelightApi;
+import com.huidu.farmersdelight.api.food.FoodEffectInfo;
+import com.huidu.farmersdelight.api.food.FoodProfile;
+import com.huidu.farmersdelight.api.food.FoodRegistry;
+import java.util.List;
+import org.bukkit.plugin.java.JavaPlugin;
+
+public final class Bakery extends JavaPlugin {
+    @Override public void onEnable() {
+        if (!FarmersDelightApi.get().hasFeature("food-information")) return;
+        FoodRegistry.registerCategory(this, new FoodRegistry.Category("bakery:buns", "面包"));
+        FoodRegistry.registerEffect(this, new FoodRegistry.Effect("bakery:warm",
+                FoodRegistry.Kind.BENEFICIAL, "暖身", "帮助保持体温", "minecraft:blaze_powder"));
+        FoodRegistry.register(this, FoodProfile.describe("bakery:bun", "bakery:buns", null,
+                List.of(new FoodEffectInfo("bakery:warm", 1, 600, 0.5, false))));
+    }
+}
+```
+
+请使用完整 ID。同一插件实例可替换自己的声明，其他插件占用同一 ID 时注册返回 `false`。`FoodRegistry.unregister(this)` 会移除该插件的三类声明，停用插件时 FD 也会自动清理。名称与说明按字面量处理，效果等级从 1 开始，持续时间以 tick 为单位，−1 表示无限。触发概率为 0 到 1，null 表示未知或继承。
+
+只要物品信息、食物图鉴或效果浏览任一模块开启，FD 就会在登记或内容变化后分批重建。`FoodRegistry.ready()` 为 false 时请稍后重试，切勿阻塞服务端线程。可用 `find("bakery:bun")`、`foods()`、`categories()`、`effects()`、`byEffect("bakery:warm")` 或 `byStation("farmersdelight:cooking_pot")` 查询，后两项返回食物 ID。不可变快照不含玩家数据。显示配方前仍需检查该玩家的解锁状态和权限。
+
+FD 优先读取成品组件，缺失时用 CE 静态食物定义补全。饱和度为饥饿值上限生效前的恢复点数，食用时间以秒计。FD 读取实际使用剩余物和已配置的效果映射。对于 CE 食用事件，FD 能识别直接声明或来自同一文件中一层静态模板的舒适、滋养和 `potion_effect`，包括 `random() < 0.3` 这样的单一概率条件。复杂脚本、跨文件模板或无法确认的效果会显示为条件效果。索引构建不会执行函数或对表达式求值。
+
+食用后解除的状态使用单独的 ID。例如 `byEffect("farmersdelight:remove/minecraft/poison")` 返回能解除中毒的食物，`byEffect("minecraft:poison")` 返回会施加中毒的食物。`farmersdelight:clear_effects` 表示清除全部状态效果，`farmersdelight:teleport_randomly` 表示尝试随机传送。
+
+附属可覆盖已知字段，同一效果 ID 的声明会替换自动识别结果，同一声明内的独立概率效果均保留。服主显式配置优先级最高，指定效果列表会整体替换原效果，空列表表示清空。
+
+启用 `ingredient-protection.enabled` 时，附属可调用 `com.huidu.farmersdelight.api.recipe.IngredientProtection.register(this, "bakery:keepsake")` 保护指定物品。可通过 `unregister(this)` 提前移除，停用时 FD 也会释放声明。
 
 ### `FarmersDelightAddons` / `FarmersDelightText`
 
@@ -166,10 +206,10 @@ public final class ExampleAddon extends JavaPlugin {
 
 | 附属 | 版本 | 运行时 FD 要求 |
 | --- | --- | --- |
-| BrewinAndChewin | `1.1.0-beta.2` | 共同最低要求 |
+| BrewinAndChewin | `1.1.0-beta.2` | 共同最低要求，另需 `item-delivery-archive` |
 | CrabbersDelight | `1.0.3-beta.2` | 共同最低要求 |
 | FruitsDelight | `0.1.0-beta.2` | 共同最低要求 |
-| BarbequesDelight | `1.0.3-beta.2` | 共同最低要求，另需 `region-task-settlement` |
+| BarbequesDelight | `1.0.3-beta.2` | 共同最低要求，另需 `region-task-settlement` 和 `item-delivery-archive` |
 | EndsDelight | `1.0.5-beta.2` | 共同最低要求，另需 `region-task-settlement` |
 | VillagersDelight | `0.2.0-beta.2` | 必需 CraftEngine，FD 为可选依赖。可注册声明时填修订号 0，所需能力为空 |
 | FDAddonTemplate | `1.2.0` | 共同最低要求，见[源码锁定与本地构建](getting-started.md) |
@@ -281,6 +321,10 @@ boolean accepted = bread.record(playerId, "minecraft:bread", 2);
 
 | 占位符 | 值 |
 | --- | --- |
+| `%farmersdelight_collection_state%` | 图鉴开启时返回品尝记录状态。只有 `ready` 表示载入成功 |
+| `%farmersdelight_collection_eaten%`、`%farmersdelight_collection_total%`、`%farmersdelight_collection_progress%` | 个人已品尝种类、有效总数和整数百分比。无可用快照时返回 `-`。可按命名空间限定，例如 `%farmersdelight_collection_progress\|farmersdelight%` |
+| `%farmersdelight_tracking_active%`、`%farmersdelight_tracking_recipe%`、`%farmersdelight_tracking_amount%` | 最近有效的追踪快照是否存在、配方 ID 和成品目标数量 |
+| `%farmersdelight_tracking_progress%`、`%farmersdelight_tracking_missing%`、`%farmersdelight_tracking_ready%` | 材料分配百分比、缺口和是否备齐。估算路线不能确认备齐。仅访问已发布快照 |
 | `%farmersdelight_buff_count%` | 玩家身上激活的自定义 buff 数量 |
 | `%farmersdelight_buff_<命名空间>_<id>_<字段>%` | 单个 buff 的字段：`active`、`level`、`time`、`time_fmt`、`name`、`icon`、`priority`、`category`、`show_duration`、`show_amplifier`、`visible`（见[自定义 buff](buffs.md)） |
 | `%farmersdelight_buff_hud%` | 当前页第一行纯文本 |

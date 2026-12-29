@@ -25,11 +25,8 @@ You do not set load order — CraftEngine is a hard dependency, so the server al
 
 Start the server. On this first boot FarmersDelight does two things worth knowing about:
 
-- **Extracts its CraftEngine resources.** The full set of bundled block / item / recipe / loot definitions is
-  written to `plugins/CraftEngine/resources/farmersdelight/`. This always happens on the very first start.
-- **Writes its own config.** `plugins/FarmersDelight/config.yml`, `display-overrides.yml` (the board display
-  tables), `drops.yml`, `world-data.yml`, `gui.yml` and `lang/*.yml` appear. Older versions kept those tables in
-  `config.yml`; an upgrade moves them into the new file and logs one migration line.
+- **Installs CraftEngine content** under `plugins/CraftEngine/resources/farmersdelight/`. With the default settings FD checks for missing resources on later starts too. Setting `craftengine-resources.auto-completion` to `false` also skips the first extraction.
+- **Creates FD configuration files**. Start with `plugins/FarmersDelight/config.yml` and keep the defaults for your first test. See `gui.yml` for menus, `buff-config.yml` for buffs, `statistics.yml` for gameplay counters and `recipes/` for recipes. See [First setup](first-config.md) for the full file list and reload commands or [Migration and upgrades](migration.md) for an existing server.
 
 The console prints a compact startup summary — roughly two lines reporting the scheduler, cutting-board mode,
 hopper setting, advancement state, and a *Content ready* line counting the cooking-pot and cutting-board
