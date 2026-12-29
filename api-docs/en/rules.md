@@ -15,11 +15,20 @@ of the station's inventory, GUI, block entity persistence or execution into FD.
 | `RecipeCondition` / `RecipeConditions` | composable FD recipe conditions |
 | `RecipeContext` | read-only context passed to conditions |
 
-Rules are registered from the addon's `onEnable` and removed from `onDisable`. Duplicate ids are
-rejected; use `unregister(id)` before replacing one. Matching rules are tried in registration order.
-A rule that throws is skipped for station/crop queries and rejects the recipe for conditions (fail
-closed). Rules must be thread-safe and must not mutate the world; callbacks run on the region thread
-that owns the block/station.
+Rules are registered from the addon's `onEnable` and removed from `onDisable`. Prefer the owner-scoped
+overloads when an addon registers a rule or condition. `StationRules.register(plugin, rule)`,
+`CropRules.register(plugin, rule)` and `RecipeConditions.register(plugin, condition)` reject a null or
+disabled plugin, reject a duplicate id in that registry and return `false` on rejection. The
+same `Plugin` instance is used as the owner key. FarmersDelight removes all entries owned by a plugin
+when its `PluginDisableEvent` is observed. `unregister(plugin)` is also available for early cleanup,
+is idempotent and returns the number of removed entries.
+
+The older `register(rule)` and `register(condition)` overloads remain available for unowned entries.
+Those entries are not associated with a plugin and therefore require an explicit `unregister(id)` or
+`clearAll()` call. Matching rules are tried in registration order. A rule that throws is skipped for
+station/crop queries and rejects the recipe for conditions (fail closed). Rules must be thread-safe,
+read-only and must not mutate the world or inventory. Callbacks run synchronously on the region thread
+that owns the block or station, so an addon must not access state owned by another region directly.
 
 ## StationRule
 

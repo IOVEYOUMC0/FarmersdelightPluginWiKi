@@ -15,9 +15,16 @@
 | `RecipeCondition` / `RecipeConditions` | 可组合的 FD 配方条件 |
 | `RecipeContext` | 传给条件的只读上下文 |
 
-规则在附属 `onEnable` 注册、`onDisable` 反注册。重复 id 默认拒绝；替换前先 `unregister(id)`。
-匹配按注册顺序；规则抛异常时工作站/作物查询跳过该规则，配方条件按失败处理（fail closed）。
-规则必须线程安全、不得改世界；回调在方块/工作站所属区域线程执行。
+规则在附属 `onEnable` 注册，并在附属停用时移除。附属注册规则或条件时应优先使用带属主的重载。
+`StationRules.register(plugin, rule)`、`CropRules.register(plugin, rule)` 和
+`RecipeConditions.register(plugin, condition)` 会拒绝空属主、已停用属主和对应注册表内的重复 id，并在拒绝时返回
+`false`。属主按 `Plugin` 实例身份记录。FarmersDelight 观察到该插件的 `PluginDisableEvent` 后，会自动移除
+该插件登记的全部条目。`unregister(plugin)` 也可用于提前清理，重复调用安全，并返回实际移除的条目数。
+
+旧的 `register(rule)` 与 `register(condition)` 重载仍然保留，用于无属主条目。无属主条目不会随插件停用自动
+移除，调用方需要自行执行 `unregister(id)` 或 `clearAll()`。重复 id 默认拒绝，替换前先注销旧 id。匹配按注册
+顺序。规则抛异常时，工作站/作物查询跳过该规则，配方条件按失败处理（fail closed）。规则必须线程安全且只读，
+不得修改世界或库存。回调同步运行在方块或工作站所属的区域线程，附属不能直接访问其他区域拥有的状态。
 
 ## StationRule
 
