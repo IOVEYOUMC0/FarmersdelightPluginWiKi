@@ -56,12 +56,18 @@ Callers must own the block's region before reading live state or controllers.
 import com.huidu.farmersdelight.api.compat.ce.ContentRegistration;
 import net.momirealms.craftengine.core.util.Key;
 
-Key id = Key.of("myaddon:custom_keg");
-if (!ContentRegistration.isRegistered(id)) {
-    ContentRegistration.registerBlockBehavior(id, MyKegBehavior.FACTORY);
+@Override
+public void onLoad() {
+    Key id = Key.of("myaddon:custom_keg");
+    if (!ContentRegistration.isRegistered(id)) {
+        ContentRegistration.registerBlockBehavior(this, id, MyKegBehavior.FACTORY);
+    }
+}
+
+@Override
+public void onDisable() {
+    ContentRegistration.unregisterAll(this);
 }
 ```
 
-Registration during `onLoad` is preferred because CraftEngine parses its pack during its own
-`onEnable`. Late registration is visible but requires CraftEngine to reread content; unregistering
-does not remove the type from CraftEngine until restart, so use a new id to replace it.
+Pass the plugin instance during `onLoad` so CraftEngine can find the factory while parsing the pack. On disable, `unregisterAll(this)` clears only that instance’s registrations in FD. CraftEngine keeps loaded types until restart. Use a new ID when replacing a type.

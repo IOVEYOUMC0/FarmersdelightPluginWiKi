@@ -288,3 +288,11 @@ public static boolean has(Player player, String advancementId) {
 ## 直接接入 UAAPI 核销奖励
 
 Folia 分支的 `UltimateAdvancementAPI.claimReward(advancement, uuid, callback)` 供直接接入 UAAPI 的附属使用，FD 门面不提供此方法。旧 `unsetUnredeemed` 成功只表示核销。付款前须满足 `result.hasResult() && result.getResult().giveRewards()`。Folia 回调在全局调度器执行，转到接收者属主后还须按 `teamId()` 重验当前队伍和完成状态。`claimId()` 只标识本次核销，数据库核销无法保证外部副作用恰好执行一次。
+
+迁队与新建队伍按玩家排队执行。事件监听器应异步处理后续请求，避免在回调里同步等待同一玩家的下一次迁队。自动领取时，连接或队伍已变更会让奖励留在原队。
+
+多任务进度以使父项完成的那次子任务更新为准。重复写入相同进度不会改变父项的奖励许可。覆写 `reloadTasks` 时，调用 `super.reloadTasks(team, player, false)` 可让父项静默完成，子项仍按自己的许可结算。传入 `true` 不能为静默的子项开启父项奖励。若覆写方法不调用父类实现，默认父项发放流程不会执行。
+
+使用该分支的 SQLite 后端时，建队需要 SQLite 3.35 或更新版本。迁队更新影响零行时，只有用同一连接查到玩家已在目标队伍，才会确认迁队成功。
+
+停用时会拒绝新的数据库请求。等待已接收请求的预算为一秒，超时后仍由最后一个操作在读写与重试完成后关闭连接。取消返回的异步结果不会取消底层 SQL 操作。

@@ -32,6 +32,8 @@ icon: sliders
 | 查看厨锅状态 | `station-inspection.enabled` | 开 | 空手对准厨锅执行 `/fd info` |
 | 让锅上方显示进度 | `cooking-pot.progress-display.enabled` | 关 | 靠近并对准正在烹饪的厨锅 |
 
+旧配置缺少 `cooking-pot.progress-display.enabled` 时，厨锅上方的进度浮字保持关闭。已有配置中显式设置的 `true` 或 `false` 会继续生效。
+
 ## 该改哪份文件
 
 | 要调整的内容 | 文件 | 如何应用 |

@@ -25,6 +25,10 @@ Check `plugins/FarmersDelight/station-drop-recovery/` after a refused container 
 Compare each record with the live inventory, station and dropped items before compensation. A recorded item
 can represent an uncertain outcome. Do not replay records automatically or refund a whole batch already partly delivered.
 
+With `item-delivery-outcomes`, keg Shift pickups and FruitsDelight player deliveries can distinguish a complete delivery, refusal and an uncertain outcome. Older Boolean receipts only indicate whether a refund is safe. If a FruitsDelight `state-recovery/` record says `status=unconfirmed`, check FD’s records and the dropped items as well.
+
+**Stop the server before backing up CrabbersDelight.** Keep `bottled_notes.yml`, `bottled_notes.yml.receipts` (when present) and `bottled-note-claims/` together. The first successful save moves legacy delivery IDs into an append-only journal. YAML tracks the committed length and checksum. Use a filesystem that supports atomic replacement within the directory. Preserve damaged files and restore a matching backup. Older builds cannot read the journal. For a downgrade, restore a pre-upgrade backup and reconcile deliveries and claims made since then.
+
 ## Coming from the mod
 
 This is a **port**, not the mod. Intended gameplay matches Farmer's Delight, but only what these CraftEngine

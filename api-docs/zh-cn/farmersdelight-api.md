@@ -85,8 +85,9 @@ if (version >= 1) {
 | `item-displays`               | 纯数据包物品展示：`createItemDisplay`、`updateItemDisplay`、`removeItemDisplay`                                                                   |
 | `scheduler`                   | Folia 安全的调度封装：`runAtLocation`、`runLaterAtLocation`、`runForEntity`、`runLaterForEntity`、`runLater`、`runRepeating`，以及 `isOwnedByCurrentRegion` 判定                |
 | `region-task-settlement`      | `tryRunLaterAtLocation` 在派发被拒绝或 FD 在任务执行前关闭时调用退役回调 |
-| `item-delivery-receipts`      | `ItemDelivery.tryGiveOrDrop` 拒收返回 false 时可全额退回来源。部分合入后遇同槽冲突则保留现场，返回 true 并将未交付差额记入 station-drop-recovery 供人工核账，不可再次全退。`ItemDelivery.tryDrop` 和前者均只有 false 允许全退，未决会留档并返回 true。需要区分结果时，在属主区域调用 `ItemDelivery.spawn(world, at, stack, velocity)`，速度为 null 时自然散落。返回 `ACCEPTED`、`REFUSED`、`UNKNOWN`。调用方负责对 UNKNOWN 留档，不得重放 |
-| `item-delivery-archive` | `ItemDelivery.archive(Location at, UUID player, ItemStack item)` 记录待人工核查的物品，玩家可为 null。`ItemDelivery.settleHandheld(Player player, PlayerInventory source, int slot, ItemStack before, ItemStack output, boolean paid)` 结算一份手持产物。传入原槽位和扣料前快照，仅已预扣一份时将 `paid` 设为 true。只有完整交付返回 true，拒收按槽补偿，冲突内部留档。调用者不得再次退款或自动重放归档。 |
+| `item-delivery-receipts` | `ItemDelivery.tryGiveOrDrop` 和 `tryDrop` 仅在返回 `false` 时允许全退。当前构建在部分合入遇到槽位冲突时保留现场，将未交付差额记入 `station-drop-recovery/`，返回 `true`。较早提供此能力的构建没有三态接口。 |
+| `item-delivery-outcomes` | 先检查此能力，再在玩家和目标位置的属主线程调用 `ItemDelivery.giveOrDropWithReceipt(player, at, stack)`。仅 `ACCEPTED` 表示完整交付，可触发成功反馈。仅 `REFUSED` 可退款。`UNKNOWN` 由 FD 负责记录待核查内容，调用方不得再次归档或重发。旧构建的布尔回执仅供判断能否退款。 |
+| `item-delivery-archive` | 在掉落位置的属主区域调用 `ItemDelivery.spawn(world, at, stack, velocity)` 可取得三态回执，速度为 null 时自然散落。调用方负责对 `UNKNOWN` 留档，不得重放。 `ItemDelivery.archive(Location at, UUID player, ItemStack item)` 记录待人工核查的物品，玩家可为 null。`ItemDelivery.settleHandheld(Player player, PlayerInventory source, int slot, ItemStack before, ItemStack output, boolean paid)` 结算一份手持产物。传入原槽位和扣料前快照，仅已预扣一份时将 `paid` 设为 true。只有完整交付返回 true，拒收按槽补偿，冲突内部留档。调用者不得再次退款或自动重放归档。 |
 | `buffs`                       | 自定义 buff 注册表与 buff boss 栏渲染通道                                                                                                          |
 | `buff-display-metadata`       | 每个 buff 的图标、优先级、时长/等级显示、分类和可见性元数据，可供 FD 显示后端与 HUD 占位符使用 |
 | `buff-particles` | 自定义 Buff 可为图标进度条指定颜色，并按等级声明周身药水粒子颜色和出现概率 |

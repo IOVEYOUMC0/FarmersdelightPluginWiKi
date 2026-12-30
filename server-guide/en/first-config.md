@@ -32,6 +32,9 @@ All these paths are in `config.yml`. Apply with `/fd reload config` and reopen t
 | Check pot status | `station-inspection.enabled` | On | Aim empty-handed at a pot and run `/fd info` |
 | Show progress above a pot | `cooking-pot.progress-display.enabled` | Off | Stand near a cooking pot and look at it while it cooks |
 
+The pot's floating progress display stays off if an older `config.yml` lacks `cooking-pot.progress-display.enabled`.
+An explicit `true` or `false` in an existing configuration is still respected.
+
 ## Which file to edit
 
 | Change | File | Apply with |

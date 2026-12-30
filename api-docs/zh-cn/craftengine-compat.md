@@ -55,11 +55,18 @@ if (controller != null) {
 import com.huidu.farmersdelight.api.compat.ce.ContentRegistration;
 import net.momirealms.craftengine.core.util.Key;
 
-Key id = Key.of("myaddon:custom_keg");
-if (!ContentRegistration.isRegistered(id)) {
-    ContentRegistration.registerBlockBehavior(id, MyKegBehavior.FACTORY);
+@Override
+public void onLoad() {
+    Key id = Key.of("myaddon:custom_keg");
+    if (!ContentRegistration.isRegistered(id)) {
+        ContentRegistration.registerBlockBehavior(this, id, MyKegBehavior.FACTORY);
+    }
+}
+
+@Override
+public void onDisable() {
+    ContentRegistration.unregisterAll(this);
 }
 ```
 
-优先在 `onLoad` 注册，因为 CraftEngine 在自己的 `onEnable` 里解析 pack。晚注册可见但需要 CE 重读内容；
-反注册在重启前不会从 CE 移除类型，替换请用新 id。
+在插件的 `onLoad` 中用当前实例注册，确保 CraftEngine 解析内容时能找到工厂。停用时调用 `unregisterAll(this)`，只清理该实例在 FD 的登记。CE 已载入的类型会保留到重启。替换类型时请使用新 ID。

@@ -18,6 +18,10 @@ icon: arrows-rotate
 
 容器掉落被拒或部分交付后，检查 `plugins/FarmersDelight/station-drop-recovery/`。归档可能包含结果未决的物品，补偿前逐笔核对玩家库存、工作站与实际落物。不要自动重放归档或全额退还已经部分交付的批次。
 
+建议搭配支持 `item-delivery-outcomes` 的 FD。酒桶 Shift 取物和水果附属的玩家交付可以区分完整交付、明确拒收和待核账。旧版布尔回执只能决定是否可退回原物。水果附属的 `state-recovery/` 中如有 `status=unconfirmed`，请同时检查 FD 记录和世界物品。
+
+**升级 CrabbersDelight 前请先停服备份**。将 `bottled_notes.yml`、已存在的 `bottled_notes.yml.receipts` 和 `bottled-note-claims/` 作为一组保存。首次成功写入会把旧版已投递 ID 迁入增量日志，此后 YAML 保存已提交长度和校验值。请使用支持同目录原子替换的文件系统。日志损坏时保留现场，恢复同一时点的整组备份。旧版无法读取新日志，降级时请使用升级前的备份并核对期间的投递与领取。
+
 ## 从模组过来
 
 这是一个**移植**，不是模组。预期玩法与 Farmer's Delight 一致，但你服务器上存在的只有这些 CraftEngine 配置实际提供的

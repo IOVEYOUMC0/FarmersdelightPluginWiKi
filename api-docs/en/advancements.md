@@ -347,3 +347,11 @@ can return without throwing an exception to your addon.
 ## Direct UAAPI reward claims
 
 The Folia fork exposes `UltimateAdvancementAPI.claimReward(advancement, uuid, callback)` for direct integrations. This method is outside the FD facade. Legacy `unsetUnredeemed` success only confirms consumption. Require `result.hasResult() && result.getResult().giveRewards()` before paying. The Folia callback runs globally. Schedule on the recipient, then recheck team membership against `teamId()` and current completion. The receipt’s `claimId()` identifies this claim only. Database consumption cannot guarantee exactly-once external effects.
+
+Team moves and new-team requests run in order for each player. Handle follow-up requests asynchronously to avoid waiting on the same player’s queue inside a listener. Automatic delivery leaves the reward with its original team if the player reconnects or moves first.
+
+The task update that completes the parent sets the upper limit on its reward permission. Repeating the same value cannot change that decision. An override can call `super.reloadTasks(team, player, false)` to grant the parent silently. The child keeps its own reward flag. Passing `true` cannot enable a parent reward for a silent child. Omitting the call to the superclass skips the default parent grant.
+
+The SQLite backend in this fork requires SQLite 3.35 or later to create teams. If a team update affects zero rows, the same connection must confirm that the player already belongs to the destination team before the move can succeed.
+
+Shutdown rejects new database requests and waits up to one second for existing requests. If they take longer, the last operation closes the connection after all reads, writes and retries finish. Cancelling a returned future does not cancel the underlying SQL operation.
