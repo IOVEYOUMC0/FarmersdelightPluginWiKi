@@ -469,10 +469,12 @@ display:
 
 | `display.backend` | Behaviour |
 | --- | --- |
-| `icon_hud` | FD draws one BossBar per row with icons, individual progress indicators and countdowns. No external HUD plugin or PlaceholderAPI required |
+| `icon_hud` | FD draws one BossBar per row with icons or plain text, depending on the player's connection. No external HUD plugin or PlaceholderAPI required |
 | `external` | FD publishes the HUD snapshot without sending a bar. `betterhud`, `mythichud` and `custom-nameplates` are aliases for this mode. Configure placeholders in the plugin that draws the bar |
 | `bossbar` | Keeps legacy addon feeds and the `stacked`, `rotating` and `combined` layouts |
 | `none` | Turns off the display while buffs remain active |
+
+`icon_hud` normally shows icons, individual progress indicators and countdowns. Players whose connections complete the CE Bedrock extension handshake get plain text and a native progress bar. For example, if two effects on a row have 25% and 60% of their respective durations left, the bar shows 25%. Older CE versions that cannot report a handshake keep the icons. An explicit `bossbar` setting keeps the legacy channels and layouts.
 
 `display.hud-max-icons` sets the number of icons per row (1–8, default 8). Upgrades keep your existing value.
 Higher `priority` values appear first. On overflow, ties favour harmful effects, then effects with

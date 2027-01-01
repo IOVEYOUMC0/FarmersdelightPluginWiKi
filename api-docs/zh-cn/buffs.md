@@ -404,10 +404,12 @@ display:
 
 | `display.backend` | 行为 |
 | --- | --- |
-| `icon_hud` | FD 每行绘制一条 BossBar，展示图标、剩余进度和倒计时。无需外部 HUD 插件或 PlaceholderAPI |
+| `icon_hud` | FD 每行绘制一条 BossBar，按玩家连接显示图标或纯文字。无需外部 HUD 插件或 PlaceholderAPI |
 | `external` | 发布 HUD 快照供外部插件读取，FD 不发送显示条。`betterhud`、`mythichud` 和 `custom-nameplates` 都是这个模式的别名，仍需在对应插件中配置占位符 |
 | `bossbar` | 保留旧版附属推送和 `stacked`、`rotating`、`combined` 布局 |
 | `none` | 关闭显示，buff 继续生效 |
+
+`icon_hud` 默认显示图标、各自的进度和倒计时。与 CE 基岩版扩展完成握手的玩家看到纯文字和原生进度条。例如，同一行两个效果的剩余时长分别为总时长的 25% 和 60%，该行进度条显示 25%。旧版 CE 无法报告握手时沿用图标。显式配置的 `bossbar` 仍使用原有通道和布局。
 
 `display.hud-max-icons` 控制每行图标上限，范围 1–8，默认 8。升级时保留已有设置。
 优先级 `priority` 高的图标排在前面。超过一行时，同优先级下先排有害效果，再优先显示

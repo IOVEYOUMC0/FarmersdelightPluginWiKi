@@ -94,7 +94,9 @@ particles:
   hide-when-invisible: true
 ```
 
-New installs show up to 8 icons on one BossBar. Players need the updated CraftEngine resource pack.
+The default `icon_hud` chooses a display for each player. After a connection completes the CE Bedrock extension handshake, FD shows effects as plain text. The native BossBar shows the lowest percentage of duration remaining among effects on that row. Without a handshake, including on older CE versions that cannot report one, FD keeps the icons. An explicit `bossbar` setting keeps the legacy channels and layouts.
+
+The icon display defaults to 8 icons per BossBar and requires the updated CraftEngine resource pack.
 With more than 8 buffs, the first 4 stay in place and the remaining slots rotate every 80 ticks
 (4 seconds at 20 TPS). `+N` counts buffs off the current page. Set `display.overflow.mode` to `compact`
 to keep the first 8 on screen or `multiple_rows` to show all rows at once. Upgrades keep your backend
@@ -194,6 +196,30 @@ external-item-sources:
 Legacy `mmoitems:TYPE:ID` recognition is always retained. Identity order is CE ID, legacy MMOItems data, bound external sources sorted by provider name, then vanilla material. External items cannot satisfy their base material's vanilla ID or tags. Tags come from CE declarations or the FD tag API; CE's `recipe.ingredient-sources` only controls CE recipes.
 
 A missing source/template returns `null` and never creates a vanilla substitute. Editor inputs/tools match the real identity; results and data-bearing containers retain full snapshots. Existing ID-only MMOItems recipes rebuild through CE. Results are fixed templates built at recipe load, not fresh player-specific or random results for each craft. Apply source configuration with `/fd reload all`; CE reload also clears bindings and icon caches.
+
+### Cooking fish stew with CustomFishing
+
+Restart the server after installing CustomFishing. Add `customfishing` to the list in FD's `config.yml` and keep any existing entries. This source is off by default and requires explicit opt-in even when a recipe references it.
+
+```yaml
+external-item-sources:
+  - customfishing
+```
+
+Find `fish_stew` in `recipes/cooking_pot_recipes.yml` and replace only its `ingredients` list. The first slot uses `|` to add rainbow fish alongside the existing safe raw fish.
+
+```yaml
+ingredients:
+  - "#c:foods/safe_raw_fish|customfishing:rainbow_fish"
+  - "farmersdelight:tomato_sauce"
+  - "#c:crops/onion"
+```
+
+Run `/fd reload all`. Try a rainbow fish with tomato sauce and an onion, then check that another unlisted custom fish fails to match. To require rainbow fish, use only `"customfishing:rainbow_fish"` in the first slot.
+
+- Keep the registered item ID's case and internal colons. Leave `tag: true` enabled. FD reads `CustomFishing.id` and ignores fish size. Untagged fish can be indistinguishable from ordinary fish of the same material.
+- For fish with CE or MMOItems identities, use their CE or MMOItems IDs. Other tagged fish do not automatically join raw fish tags. Even when the integration is off, the fish was removed or the plugin is disabled, FD will not match these tagged fish as plain cod.
+- After editing CustomFishing items, finish reloading that plugin and run `/fd reload all` to refresh recipes, icons and results. Use only stable templates for outputs. Each craft reuses the template built at recipe load. Leave random sizes, unique IDs and player-specific generation to CustomFishing.
 
 ## Kaleidoscope Cookery recipe auto-fill
 
@@ -313,7 +339,13 @@ The following sections are at the root of `config.yml`. Each command also requir
 
 Use `HIDDEN` to omit locked foods, `UNKNOWN` for placeholders, `NO_RECIPE` to show only food information or `FULL` to include a lock notice and accessible uses. These choices never unlock a recipe. Food lookup and both browsers share a single index. Disabling all three stops indexing.
 
-`AUTO` follows each player's server resource pack status reported by Paper. Without a loaded pack, custom items use vanilla preview icons and retain their names and lore. `VANILLA` always uses vanilla previews. Use `PACK` to force original icons if players install the matching resource pack locally. This setting affects previews only. Actual items in inventories and pot outputs, and models in the world, still need the matching pack to render correctly.
+On servers with both Java and Bedrock players, keep `food-information.icon-mode` set to `AUTO`. FD chooses a preview for each player's current connection.
+
+- `AUTO` keeps the original icons and menu backgrounds when Paper reports that the server pack has loaded. It also keeps them for Geyser to convert when the current connection has completed the CE extension handshake. Without a handshake, or on older CE builds that cannot report one, FD follows Paper's result. Vanilla previews retain item names and lore.
+- `VANILLA` always uses vanilla previews, even if the player has loaded the pack.
+- `PACK` forces original icons and backgrounds for everyone. Use it when all players install the matching pack locally.
+
+FD uses transparent Bedrock decorations in the recipe list footer and cooking pot only when the connection has completed the CE extension handshake and the preview uses original icons. The handshake cannot confirm that the client applied the main pack. See [Bedrock connections](compatibility.md#bedrock-connections) for checks. Preview settings leave inventories and pot outputs unchanged. Items and world models still need the matching pack to render correctly.
 
 Both `categories` and `overrides` default to empty lists. Edit the existing section. This example describes an installed addon item and does not change gameplay.
 

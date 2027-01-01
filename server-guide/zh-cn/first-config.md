@@ -92,7 +92,9 @@ particles:
   hide-when-invisible: true
 ```
 
-新服默认用一条 BossBar 显示最多 8 个图标，需要玩家加载新版 CraftEngine 资源包。超过 8 个时，
+默认的 `icon_hud` 按玩家选择显示方式。当前连接已与 CE 的基岩版扩展完成握手时，FD 用纯文字显示效果，原生 BossBar 显示同一行中最低的剩余时长比例。未握手或旧版 CE 无法报告握手时，仍显示图标。显式选择 `bossbar` 会沿用原有通道和布局。
+
+图标模式默认每条 BossBar 最多显示 8 个图标，需要玩家加载新版 CraftEngine 资源包。超过 8 个时，
 前 4 个固定，其余每 80 tick（正常服速下 4 秒）换一页。`+N` 表示当前页没显示的数量。
 想固定显示前 8 个可选 `display.overflow.mode: compact`，想多行同时显示可选 `multiple_rows`。
 旧服保留已有的后端和每行上限。已有 `hud-max-icons: 6` 的服务器若想每行显示 8 个，请手动改为 `8`。
@@ -186,6 +188,30 @@ external-item-sources:
 MMOItems 始终保留旧 `mmoitems:TYPE:ID` 识别。身份优先 CE ID、旧 MMOItems 数据，然后已绑定外部来源（按来源名排序），最后原版材质。外部物品不会匹配其载体的原版 ID 或原版标签。标签须由 CE 内容声明或 FD 标签 API 注册；CE 的 `recipe.ingredient-sources` 只管理 CE 自己的配方。
 
 来源或模板缺失时构造返回 `null`，不会替换为同材质原版物品。编辑器输入/工具以真实身份匹配，结果及需要保留数据的容器保存完整快照；已有仅 ID 的 MMOItems 配方继续由 CE 构造。当前支持加载时生成的固定模板，不在每次制作时构造玩家专属或随机属性结果。修改来源配置后用 `/fd reload all`；CE 重载也会清除旧绑定和图标缓存。
+
+### 用 CustomFishing 的鱼做炖鱼
+
+安装 CustomFishing 后完整重启服务器。把 `customfishing` 加到 FD 的 `config.yml` 中，已有来源请保留。这个来源默认关闭，单独在配方里引用不会开启它。
+
+```yaml
+external-item-sources:
+  - customfishing
+```
+
+在 `recipes/cooking_pot_recipes.yml` 中找到 `fish_stew`，仅替换其 `ingredients` 列表。第一格用 `|` 加一种选择，保留原有可食用生鱼。
+
+```yaml
+ingredients:
+  - "#c:foods/safe_raw_fish|customfishing:rainbow_fish"
+  - "farmersdelight:tomato_sauce"
+  - "#c:crops/onion"
+```
+
+执行 `/fd reload all`。用一条彩虹鱼、番茄酱和洋葱做一次炖鱼，再换另一种未列出的自定义鱼检查配方。只接受彩虹鱼时，第一格改成 `"customfishing:rainbow_fish"`。
+
+- 用 CustomFishing 已注册的原始物品 ID，保留大小写和内部冒号。保留默认的 `tag: true`。FD 按 `CustomFishing.id` 识别，不区分鱼的大小。关闭标记后无法区分同底材的普通鱼。
+- 同时带 CE 或 MMOItems 身份的鱼请用对应的 CE 或 MMOItems ID。其余带标记的鱼不会自动加入生鱼标签。即使联动关闭、鱼被移除或插件停用，FD 也不会将这类鱼按普通鳕鱼匹配。
+- 更新 CustomFishing 物品后，等该插件重载完成再执行 `/fd reload all`，刷新配方、图标和结果。作为产物时只适合固定模板，每次制作都沿用加载时的模板。随机尺寸、唯一编号和依赖玩家的生成规则请留给 CustomFishing。
 
 ## 森罗物语菜谱自动投料
 
@@ -299,7 +325,13 @@ straw:
 
 `HIDDEN` 完全隐藏，`UNKNOWN` 用未知图标占位，`NO_RECIPE` 只展示食物信息，`FULL` 另显示锁定提示和有权查看的原料用途。任何模式都不能绕过配方解锁。物品查询和两个图鉴共用一份索引，三项全部关闭时停止构建。
 
-`AUTO` 根据 Paper 报告的玩家服务器资源包状态选择图标。未加载资源包时，自定义物品以原版物品预览，保留名称和说明。`VANILLA` 始终使用原版预览。如果玩家在本地自行安装了配套资源包，可用 `PACK` 强制显示原始图标。此设置只影响预览。真实库存、锅内成品和世界模型仍需配套资源包才能正确显示。
+Java 版和基岩版玩家同服时，建议将 `food-information.icon-mode` 保持为 `AUTO`。FD 按玩家当前的连接选择预览方式。
+
+- `AUTO` 在 Paper 报告服务器资源包已加载时保留原始图标和菜单背景。当前连接已与 CE 的 Geyser 扩展完成握手时，FD 也会保留这些内容，交给网关转换。未握手或旧版 CE 无法报告握手状态时，仍按 Paper 的结果判断。回退到原版图标时会保留名称和说明。
+- `VANILLA` 始终使用原版预览，即使玩家已加载资源包。
+- `PACK` 为所有玩家强制保留原始图标和背景，适用于全员自行安装配套包的服务器。
+
+只有已与 CE 扩展握手且使用原始图标的连接，才会在配方列表底栏和厨锅里使用基岩版透明装饰。握手无法确认客户端已应用主资源包，请按[基岩版接入说明](compatibility.md#基岩版接入)检查。预览设置不会改动玩家库存或锅内成品。物品和世界模型仍需配套资源包才能正确显示。
 
 `categories` 和 `overrides` 默认均为空列表。请在已有节点内修改。以下示例描述已安装的附属物品，配置本身不会改变食用效果。
 

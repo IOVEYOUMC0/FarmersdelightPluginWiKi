@@ -205,6 +205,78 @@ from rich soil keep their usual behavior.
   growth settings. If both behaviors remain on a block, `crop_block` takes precedence and seasonal growth is inactive.
   Rice using `tall_crop` and the separate tomato vine stages are unaffected.
 
+### Watering and growth with CustomCrops pots
+
+When CustomCrops (CC) changes the CraftEngine block used for a pot, FD can scale natural growth by the
+**CE block ID directly under the crop**. Enable this per crop, including addon crops that use the same behavior.
+Soil multipliers work without a seasons plugin.
+
+1. **Use distinct block IDs for the pot states.** This example follows CC 3.6.59. Register the four blocks in CE
+   first or substitute your existing IDs in both examples. Merge these fields into the `default` pot in
+   `plugins/CustomCrops/contents/pots/default.yml`, keeping its other settings.
+
+```yaml
+default:
+  base:
+    dry: customcrops:dry_pot
+    wet: customcrops:wet_pot
+  max-fertilizers: 1
+  fertilized-pots:
+    enable: true
+    speed_grow:
+      dry: customcrops:dry_pot_speed
+      wet: customcrops:wet_pot_speed
+```
+
+2. **Allow planting and set the rates.** Replace the `behaviors` list of `farmersdelight:onions` in CE's
+   `configuration/crops.yml` with the list below. Keep random ticking enabled in `settings` and preserve the
+   existing `states`. For other crops, retain their own growth settings, behaviors and planting conditions.
+
+```yaml
+behaviors:
+  - type: liquid_flowable_block
+  - type: farmersdelight:season_crop
+    grow-speed: 0.25
+    light-requirement: 9
+    is-bone-meal-target: true
+    bone_meal_age_bonus:
+      type: uniform
+      min: 1
+      max: 3
+    soil-multipliers:
+      customcrops:dry_pot: 0
+      customcrops:wet_pot: 1
+      customcrops:dry_pot_speed: 0
+      customcrops:wet_pot_speed: 1.5
+  - type: bush_block
+    bottom-blocks:
+      - minecraft:farmland
+      - farmersdelight:rich_soil_farmland
+      - customcrops:dry_pot
+      - customcrops:wet_pot
+      - customcrops:dry_pot_speed
+      - customcrops:wet_pot_speed
+```
+
+3. **Check the water cycle.** Restart the server, place pots through CC and confirm that the sprinkler and speed
+   fertilizer both include `default` in their `pot-whitelist`. Apply fertilizer before planting if it has
+   `before-plant: true`. Dry pots pause natural growth. With enough light, a watered pot gives a 25% chance per
+   random tick to grow one stage, or 37.5% with speed fertilizer. Vanilla farmland and Rich Soil Farmland keep
+   the base rate. Rich Soil Farmland still applies its own extra growth boost.
+
+- `bottom-blocks` controls planting and survival. Include every pot state the crop may stand on.
+  `soil-multipliers` alone cannot make a surface plantable.
+- Use full lowercase CE custom block IDs in `soil-multipliers`. Tags, block states and `minecraft:*` IDs are
+  invalid. Unlisted surfaces have a multiplier of 1. Use either `soil-multipliers` or `soil_multipliers` once.
+- Natural growth equals `grow-speed × season multiplier × soil multiplier`. All factors and their products must
+  be finite and nonnegative. For seasonal growth, add the preceding `season-multipliers` alongside
+  `soil-multipliers`. A zero multiplier leaves bone meal unchanged.
+- CC controls water and fertilizer duration. FD cannot distinguish states sharing one block ID. For sprinklers
+  alone, omit the speed pot variants from both examples. This example uses one fertilizer. CC's vanilla farmland
+  mode, furniture pots, stacked fertilizers, quality, mutation and yield bonuses are outside this setup.
+  Tall crops such as rice and tomatoes growing on ropes have separate growth behaviors. Verify the actual
+  block ID changes on your server.
+
 ## Tall crops and tomatoes
 
 ```yaml

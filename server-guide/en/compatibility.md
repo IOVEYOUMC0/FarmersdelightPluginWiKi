@@ -25,11 +25,17 @@ What this build is tested against, what it integrates with, and what it delibera
 | AuraSkills | FD → it | cooking-pot skill XP (configurable rewards) | supported |
 | Leveler | FD → it | [XP from pot pickups and CE events](profession-xp.md) | supported |
 | MMOItems, ItemsAdder, Nexo, Oraxen | FD ← them | external item sources via CraftEngine `ItemSource`; add the provider name to `external-item-sources` to recognize held items | supported |
+| CustomFishing | FD ← CF | [Accept specific fish in cooking pot recipes by registered ID](first-config.md#cooking-fish-stew-with-customfishing). Opt in first. | Compiled against the 2.3.24 API and reviewed against 2.3.29 source. Live integration pending. |
+| CustomCrops | FD ← CE pot blocks | [Scale natural growth by the block IDs of dry, wet and fertilized pots](block-behaviors.md#watering-and-growth-with-customcrops-pots). Configure each crop. | Indirect integration based on 3.6.59 configuration. Live integration pending. |
 | WorldGuard | FD → it | master `farmersdelight-use` flag plus one flag per station; addons can register their own flag | supported |
 | other land/claim plugins (GriefPrevention, Lands, Towny, Residence, …) | FD ← CE | checks run through CraftEngine's bundled AntiGriefLib provider, so station use and harvesting respect claims | supported |
 | Kaleidoscope Cookery | Both ways | Recipe auto-fill, imported tags, shared knives, heat from lit stoves and stockpot fallback | [Individual settings](first-config.md#kaleidoscope-cookery-recipe-auto-fill). Stockpots need the matching event |
 | Brewin' And Chewin', End's Delight, Crabber's Delight, Barbeque's Delight | FD ← addons | addon content and stations through the FD api | supported (each addon is a separate plugin) |
 | VillagersDelight | standalone | farmer villagers plant/harvest CraftEngine crops, social food sharing | supported (not required) |
+
+### CraftEngine 26.12.3 packet changes
+
+FD selects the CE packet API at startup for display entities, held items and recipe unlock notifications. Offline tests with 26.12.2 and 26.12.3 cover display packet order, removal and recovery after a failed send. After upgrading, use a client to check workstation displays appearing and disappearing, held skillet restoration and unlock notifications.
 
 ## CraftEngine 26.12 integration checks
 
@@ -42,8 +48,16 @@ What this build is tested against, what it integrates with, and what it delibera
 
 1. **Check the protocol.** Geyser 2.12.2-b1351 uses the Java 26.3 protocol. This test used Purpur 26.3. Before deploying on 26.4 or 26.4.1, check the [supported versions](https://geysermc.org/wiki/geyser/supported-versions/) and verify that your backend accepts Geyser's Java protocol.
 2. **Configure the connection.** Bedrock 26.60 and later use [NetherNet](https://geysermc.org/blog/preparing-for-nethernet/). Built-in signaling needs a reachable TCP port for signaling and a UDP port for gameplay. They can share a port number. If you split them, enter the TCP signaling port in the client. For LAN testing, bind the Bedrock listener to the selected network interface's address. A loopback-only Bedrock listener prevents NetherNet connections. The Java backend can still use loopback on the same host.
-3. **Build and sync the pack.** Enable `bedrock.enable` and `bedrock.ui.convert-java-textures` in CE and add `generate_bedrock_pack` to the resource pack workflow. Rebuild, copy `craftengine.cedata` to `extensions/craftengine/data/` on the Geyser instance that accepts player connections, install the matching CE extension and restart Geyser.
-4. **Verify each step.** The gateway loaded the pack and returned the backend name in a 26.71 server list query. Join the server to check pack activation, cooking pot slot alignment, Buff HUD rendering and cookware click targets. Some resource paths are long, and the converter scaled down the skillet model.
+3. **Convert the pack.** Enable `bedrock.enable` and `bedrock.ui.convert-java-textures` in CE's `config.yml`. In `resource-pack.workflows.default.steps`, add `generate_bedrock_pack` after `zip`. Set `input` to the ZIP path from the previous step and choose an `output` such as `./generated/craftengine.cedata`. Once the configuration takes effect, run `/ce workflow default`.
+4. **Sync the gateway.** Install the matching CE extension on the Geyser instance that accepts player connections. Copy the generated `craftengine.cedata` to its `extensions/craftengine/data/` directory and restart Geyser. Repeat the conversion and sync after changing the layout or updating CE and its extension.
+5. **Test on a Bedrock client.** Join and confirm that the main pack is active. Neither Java pack status nor the CE extension handshake confirms this. For players using the Pocket UI, set `bedrock.container.pocket-layout` to `classic` to check the cooking pot background against its slots. The `native` setting uses two columns and removes menu images. In both layouts, add ingredients, reopen the pot to check quantities and turn recipe pages.
+6. **Check the buff display.** With the default [`icon_hud`](first-config.md#buff-hud-and-potion-particles), players should see plain text and a native BossBar after the CE Bedrock extension handshake. Activate two effects and check that the bar shows the lowest percentage of duration remaining on that row.
+
+**Do many recipes show the same bowl of soup or steak?** Open `/ce` and check the custom icons. If they appear correctly, check FD's `food-information.icon-mode` and whether the CE extension handshake completed. Keep `AUTO` on mixed Java and Bedrock servers. Older FD builds checked only Java pack status in `AUTO`, which could give different dishes the same vanilla icon.
+
+**Client results.** A Bedrock 26.71 player joined Purpur 26.3 through Geyser Standalone 2.12.2-b1351 with CE 26.12 and its matching extension. The `/ce` menu showed custom artwork and icons. Temporarily selecting `PACK` on the test server restored the dish icons in the recipe list. A screenshot of the list with transparent decorations showed no overlapping arrows or glass panes in the footer. With `bossbar` and `stacked` selected manually, the player saw separate timers for Comfort and Nourishment. Vanilla potion effects remained on the right. After reconnecting with the default `icon_hud`, the player saw `Alienating 0:02` and a white progress bar. The Fruits Delight durian helmet refreshes this effect to two seconds every second while worn. The player reported that the display looked correct after receiving Comfort and Nourishment together for 90 seconds. Menu `AUTO` behavior, cooking pot layout and menu clicks still need client verification.
+
+Separate checks with CE 26.12.4-SNAPSHOT covered only pack conversion and glyph atlases. Watch for import warnings about long paths and check the scaled-down skillet model and its click target.
 
 ## Not integrated — and why
 

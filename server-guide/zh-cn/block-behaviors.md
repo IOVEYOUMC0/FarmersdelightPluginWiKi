@@ -176,6 +176,69 @@ some-blocks:
 - FD 每 100 tick 更新一次世界季节，优先读取 RealisticSeasons。未安装、未启用或接口不兼容时再尝试提供 `WorldCalendar.of(World)` 的 AdvancedSeasons。两者均不可用、首次刷新前、所选插件未返回有效季节或查询失败时，使用基础速度。两个插件的倍率不会相乘。
 - 适用于原先使用 `crop_block` 且有整数 `age` 的作物。其他作物沿用各自的光照、骨粉和速度参数。同一方块若同时保留 `crop_block`，原行为优先，季节倍率不生效。稻米的 `tall_crop` 和番茄的独立攀藤阶段不受此倍率控制。
 
+### 用 CustomCrops 花盆控制浇水和生长速度
+
+如果 CustomCrops（CC）通过 CraftEngine 切换花盆方块，FD 可以根据作物正下方的 **CE 方块 ID** 调整自然生长速度。
+这项配置按作物启用，适用于上面提到的普通作物和使用同一行为的附属作物。仅使用土壤倍率时无需安装季节插件。
+
+1. **让花盆状态使用不同的方块 ID。** 以下示例参照 CC 3.6.59。先在 CE 注册四个方块，或把两段示例中的 ID
+   换成已有方块。把以下字段合并到 `plugins/CustomCrops/contents/pots/default.yml` 的 `default` 盆型中，保留其他设置。
+
+```yaml
+default:
+  base:
+    dry: customcrops:dry_pot
+    wet: customcrops:wet_pot
+  max-fertilizers: 1
+  fertilized-pots:
+    enable: true
+    speed_grow:
+      dry: customcrops:dry_pot_speed
+      wet: customcrops:wet_pot_speed
+```
+
+2. **允许种植并设置倍率。** 在 CE 的 `configuration/crops.yml` 中，将 `farmersdelight:onions` 的 `behaviors` 改成下面的列表。
+   保留 `settings` 中的随机刻设置和原有 `states`。其他作物请沿用自己的生长参数、行为和种植条件。
+
+```yaml
+behaviors:
+  - type: liquid_flowable_block
+  - type: farmersdelight:season_crop
+    grow-speed: 0.25
+    light-requirement: 9
+    is-bone-meal-target: true
+    bone_meal_age_bonus:
+      type: uniform
+      min: 1
+      max: 3
+    soil-multipliers:
+      customcrops:dry_pot: 0
+      customcrops:wet_pot: 1
+      customcrops:dry_pot_speed: 0
+      customcrops:wet_pot_speed: 1.5
+  - type: bush_block
+    bottom-blocks:
+      - minecraft:farmland
+      - farmersdelight:rich_soil_farmland
+      - customcrops:dry_pot
+      - customcrops:wet_pot
+      - customcrops:dry_pot_speed
+      - customcrops:wet_pot_speed
+```
+
+3. **验证干湿切换。** 完整重启后，用 CC 放置花盆，确认喷灌器和加速肥的 `pot-whitelist` 包含 `default`。
+   若肥料设置了 `before-plant: true`，先施肥再种洋葱。在光照充足时，干盆暂停自然生长，喷灌变湿后每次随机刻有
+   25% 概率长一阶，施过加速肥的湿盆为 37.5%。原版耕地和沃土耕地保留基础速度，沃土自身的额外催熟仍然生效。
+
+- `bottom-blocks` 决定能否种下并存活，需包括所有可能切换到的盆。只加 `soil-multipliers` 不会放宽种植条件。
+- `soil-multipliers` 只接受完整、小写的 CE 自定义方块 ID。标签、方块状态和 `minecraft:*` 均无效。
+  未列出的基底倍率为 1。可用别名 `soil_multipliers`，两种写法只选一种。
+- 自然速度为 `grow-speed × 季节倍率 × 土壤倍率`。各倍率和乘积必须有限且非负。需要季节联动时，在
+  `soil-multipliers` 同级加上前例的 `season-multipliers`。零倍率不影响骨粉。
+- CC 管理水量和肥效。若干湿或施肥前后共用同一方块 ID，FD 无法区分。只用喷灌时可省略加速盆配置及其两条种植条件。
+  本例只用一种肥料。CC 的原版耕地模式、家具盆、多肥叠加、品质、变异和增产效果不在此配置范围内。
+  水稻等高杆作物和绳上番茄各有独立生长行为，不能直接套用。请在目标服核对花盆实际切换的方块 ID。
+
 ## 高杆作物与番茄
 
 ```yaml
