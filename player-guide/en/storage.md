@@ -41,6 +41,19 @@ S S S
 
 (S = wooden slab, D = wooden trapdoor, both of the same wood). They face the way you place them and drop their contents when broken.
 
+## Canvas signs
+
+Use canvas signs to label cabinets and storage aisles. Place a regular sign on the ground or against a wall. A hanging sign can hang under a block or project from its side. Both come in natural canvas and 16 dyed colors. Your server needs the [canvas sign subpack](../../server-guide/en/install.md#optional-canvas-signs).
+
+| Crafting table recipe | Top row | Middle row | Bottom row | Yield |
+| --- | --- | --- | --- | --- |
+| Canvas sign | Plank, canvas, plank | Plank, canvas, plank | One stick in the center | 3 |
+| Hanging canvas sign | One chain at each end | Log, canvas, log | Log, canvas, log | 6 |
+
+Combine one sign with one dye in any arrangement to change the canvas color. Regular signs have a canvas front and a wooden back. Hanging signs have canvas on both sides. Dyeing keeps the original style.
+
+The editor may show a vanilla oak sign. Click **Done** to see the canvas in the world. CraftEngine 26.12.3 uses black text by default. Choose natural canvas, white or yellow for easy-to-read directions.
+
 ## The Basket
 
 The basket (`farmersdelight:basket`) is a storage container that can also **collect dropped items** from the direction it faces — handy for the bottom of an automatic farm.

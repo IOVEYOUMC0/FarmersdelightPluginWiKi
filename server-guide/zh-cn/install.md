@@ -24,11 +24,26 @@ plugins/
 
 启动服务器。首次启动时 FarmersDelight 会做两件值得知道的事：
 
-- **安装 CraftEngine 内容**。默认把方块、物品、配方和战利品等资源写入 `plugins/CraftEngine/resources/farmersdelight/`。后续启动会检查缺失资源。将 `craftengine-resources.auto-completion` 设为 `false` 也会跳过首次释放。
+- **安装 CraftEngine 内容**。默认把方块、物品、配方和战利品等资源写入 `plugins/CraftEngine/resources/farmersdelight/`。后续启动会检查主包缺失的资源。将 `craftengine-resources.auto-completion` 设为 `false` 也会跳过首次释放。
 - **生成 FD 配置**。从 `plugins/FarmersDelight/config.yml` 开始，默认无需改动。菜单在 `gui.yml`，Buff 在 `buff-config.yml`，玩法统计在 `statistics.yml`，配方在 `recipes/`。其他文件和对应命令见[首次配置](first-config.md)。旧服请先看[迁移与升级](migration.md)。
 
 控制台会打印一段精简的启动摘要——大约两行，报告调度器、砧板模式、漏斗设置、进度状态，还有一行 *Content ready*，
 数出加载了多少烹饪锅和砧板配方、附属注册的生物掉落规则、宠物食物和进度。看到那行 *Content ready*，就是内容解析成功的第一个确认。
+
+### 可选的粗布告示牌
+
+FD **只在首次释放[粗布告示牌](../../player-guide/zh-cn/storage.md#粗布告示牌)子包时**设置默认开关。已有设置或主包已关闭时，FD 保留原配置。主包开启且未设置该键时，若 CE 支持普通和悬挂式告示牌且方块状态容量足够，FD 写入 `true`，否则写入 `false`。
+
+已有子包由服主管理。升级或降级 CE、调整容量都不会改变开关。删除开关键、文件或整个子包目录后，FD 也不会补回。
+
+主包和告示牌至少需要 2553 个状态（649 + 1904）。CE 26.12.2 和 26.12.3 默认只有 2000 个。启用前请核对 `plugins/CraftEngine/config.yml` 的 `block.serverside-blocks`，为其他包和已缓存的状态编号预留空间。
+
+停服后，在 `plugins/CraftEngine/resources/farmersdelight/pack.yml` 的 `subpacks` 下设置 `canvas_signs`。以下示例开启告示牌，改为 `false` 即可关闭。保留其他子包设置，重启后重新生成并分发资源包。
+
+```yaml
+subpacks:
+  canvas_signs: true
+```
 
 ## 3. 生成并托管资源包
 

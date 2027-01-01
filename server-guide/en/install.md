@@ -25,13 +25,28 @@ You do not set load order — CraftEngine is a hard dependency, so the server al
 
 Start the server. On this first boot FarmersDelight does two things worth knowing about:
 
-- **Installs CraftEngine content** under `plugins/CraftEngine/resources/farmersdelight/`. With the default settings FD checks for missing resources on later starts too. Setting `craftengine-resources.auto-completion` to `false` also skips the first extraction.
+- **Installs CraftEngine content** under `plugins/CraftEngine/resources/farmersdelight/`. On later starts FD checks the base pack for missing resources. Setting `craftengine-resources.auto-completion` to `false` also skips the first extraction.
 - **Creates FD configuration files**. Start with `plugins/FarmersDelight/config.yml` and keep the defaults for your first test. See `gui.yml` for menus, `buff-config.yml` for buffs, `statistics.yml` for gameplay counters and `recipes/` for recipes. See [First setup](first-config.md) for the full file list and reload commands or [Migration and upgrades](migration.md) for an existing server.
 
 The console prints a compact startup summary — roughly two lines reporting the scheduler, cutting-board mode,
 hopper setting, advancement state, and a *Content ready* line counting the cooking-pot and cutting-board
 recipes, addon-registered mob drop rules, pet foods and advancements that loaded. Seeing that *Content ready* line is your
 first confirmation the content parsed.
+
+### Optional canvas signs
+
+FD sets the default **only when it first installs the [canvas signs](../../player-guide/en/storage.md#canvas-signs) subpack**. It leaves existing settings and disabled base packs alone. With the base pack enabled and the key absent, FD writes `true` when CE supports both regular and hanging signs and has enough block states. Otherwise it writes `false`.
+
+You manage the installed subpack. Changing CE versions or capacity leaves the switch unchanged. FD will not restore a deleted key, missing files or a removed subpack directory.
+
+The base pack and signs need at least 2,553 states (649 + 1,904). CE 26.12.2 and 26.12.3 default to 2,000. Before enabling signs, check `block.serverside-blocks` in `plugins/CraftEngine/config.yml` and allow room for other packs and cached state IDs.
+
+Stop the server and edit `canvas_signs` under `subpacks` in `plugins/CraftEngine/resources/farmersdelight/pack.yml`. This example enables signs. Use `false` to disable them. Keep other subpack settings intact. Restart the server, then rebuild and distribute the resource pack.
+
+```yaml
+subpacks:
+  canvas_signs: true
+```
 
 ## 3. Build and host the resource pack
 
